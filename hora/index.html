@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hora en Ávila y Cumaná</title>
+<meta name="description" content="La hora y el tiempo ahora mismo en Ávila y en Cumaná.">
+<meta property="og:title" content="Hora en Ávila y Cumaná">
+<meta property="og:description" content="La hora y el tiempo ahora mismo en Ávila y en Cumaná.">
+<meta name="theme-color" content="#0B0F4A">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0B0F4A;display:grid;grid-template-rows:repeat(2,minmax(330px,1fr));overflow-x:clip}
+section{position:relative;overflow:hidden;background:linear-gradient(var(--s1),var(--s2) 62%);color:var(--ink)}
+section>div{position:relative;padding:clamp(18px,4vh,44px) clamp(20px,5vw,56px)}
+h1{margin:0;font-size:clamp(20px,5vw,30px);font-weight:500;line-height:1.2}
+p{margin:0}
+.t{font-size:clamp(54px,15vw,104px);font-weight:700;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t small{font-size:.36em;font-weight:600;margin-left:.3em}
+.d{font-size:17px}
+svg{position:absolute;left:0;bottom:0;width:100%;height:52%;display:block}
+i{position:absolute;right:9%;top:11%;width:clamp(40px,11vw,68px);aspect-ratio:1;border-radius:50%;background:var(--sun)}
+section[data-p=day]{--s1:#4FB3FF;--s2:#C4ECFF;--ink:#06243D;--sun:#FFE27A;--far:#7E8FD6;--snow:#fff;--wall:#E3B05B;--shade:#C8924A;--land:#A9C26A;--araya:#D9A066;--sea:#1BB6CB;--sea2:#5FD0DC;--boat:#E4573D;--palm:#2F8F5B;--trunk:#8A5A35;--walk:#EBDDD0;--sand:#F6D58E;--lit:transparent}
+section[data-p=dusk]{--s1:#FF7F78;--s2:#FFD27A;--ink:#240803;--sun:#FFF0B8;--far:#9A6FA8;--snow:#FFE3EC;--wall:#E08A4A;--shade:#BE6A3C;--land:#B08A5A;--araya:#B0705A;--sea:#F0788F;--sea2:#F7A09C;--boat:#A83A3A;--palm:#2A6A52;--trunk:#6B4433;--walk:#E3B3A6;--sand:#EDB57C;--lit:transparent}
+section[data-p=night]{--s1:#0B0F4A;--s2:#3B2C8F;--ink:#fff;--sun:#F4F0DC;--far:#262A66;--snow:#8E97CC;--wall:#4A3B5E;--shade:#392D4C;--land:#1D2A3F;--araya:#4A3A66;--sea:#0E3A66;--sea2:#1D4F7E;--boat:#B04A5A;--palm:#0F5A50;--trunk:#1B2046;--walk:#2E3A70;--sand:#3A4A7C;--lit:#FFD866}
+section[data-p=day][data-k=cloud]{--s1:#9FB4C8;--s2:#D5DEE8}section[data-p=day][data-k=rain]{--s1:#8FA5BA;--s2:#C3CFDB}section[data-p=day][data-k=storm]{--s1:#4E5A72;--s2:#8791A4;--ink:#fff}
+section[data-p=dusk][data-k=cloud]{--s1:#D09A98;--s2:#EBC9A8}section[data-p=dusk][data-k=rain]{--s1:#B99AA2;--s2:#D8B9B0}section[data-p=dusk][data-k=storm]{--s1:#5B4A63;--s2:#9A7E86;--ink:#fff}
+section[data-p=night][data-k=cloud]{--s1:#1A2048;--s2:#3A3F6E}section[data-p=night][data-k=rain]{--s1:#121833;--s2:#2F3858}section[data-p=night][data-k=storm]{--s1:#0A0D22;--s2:#232842}
+section[data-k] i{display:none}
+@media(min-width:700px) and (orientation:landscape){body{grid-template:minmax(340px,1fr)/repeat(2,minmax(0,1fr))}.t{font-size:clamp(54px,8vw,120px)}h1{font-size:clamp(20px,2.4vw,32px)}i{width:clamp(36px,5vw,72px)}}
+</style>
+</head>
+<body>
+<section id="avila" data-p="day"><i></i>
+<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="var(--far)" d="M0 92L48 58L80 76L136 24L164 52L200 14L228 48L264 28L304 68L344 40L400 84V170H0Z"/>
+<g id="snow" fill="var(--snow)"><path d="M136 24L112 46L128 42L138 52L150 38ZM200 14L176 40L192 36L202 48L218 35ZM264 28L242 40L256 42L266 50L282 46ZM344 40L322 55L338 53L348 62L364 55Z"/></g>
+<path fill="var(--wall)" id="muro"/>
+<path fill="var(--shade)" id="cubos"/>
+<path fill="var(--lit)" d="M46 158h7v11h-7zM138 158h7v11h-7zM230 158h7v11h-7zM322 158h7v11h-7zM96 178h6v9h-6zM280 178h6v9h-6z"/>
+<path fill="var(--land)" d="M0 206Q100 196 200 204T400 202V240H0Z"/>
+</svg>
+<div><h1>Ávila</h1><p class="t"></p><p class="d"></p><p class="d w"></p></div></section>
+<section id="cumana" data-p="day"><i></i>
+<svg viewBox="0 0 400 240" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
+<path fill="var(--araya)" d="M0 86Q50 58 96 70T196 62T300 72T400 60V104H0Z"/>
+<path fill="var(--sea)" d="M0 100H400V240H0Z"/><path fill="var(--sea2)" d="M0 100H400V108H0Z"/>
+<path fill="var(--sand)" d="M0 130H214Q166 176 118 240H0Z"/><path fill="var(--walk)" d="M0 130H214Q202 141 192 151H0Z"/>
+<path fill="var(--lit)" d="M20 134h7v9h-7zM74 134h7v9h-7zM128 134h7v9h-7zM176 134h7v9h-7z"/>
+<path fill="var(--boat)" d="M252 137Q286 144 330 128L314 155H264Z"/><path fill="none" stroke="var(--walk)" stroke-width="3" d="M257 143Q288 149 325 136"/>
+<g fill="none" stroke-linecap="round" stroke-width="7"><path stroke="var(--trunk)" d="M56 222Q62 128 90 62M112 206Q112 150 138 104"/>
+<path stroke="var(--palm)" d="M90 62Q62 26 34 54M90 62Q52 60 48 102M90 62Q90 26 62 16M90 62Q110 22 142 48M90 62Q122 60 128 92M138 104Q118 82 100 98M138 104Q116 104 114 128M138 104Q134 78 150 72M138 104Q156 80 176 98M138 104Q160 106 164 128"/></g>
+</svg>
+<div><h1>Cumaná</h1><p class="t"></p><p class="d"></p><p class="d w"></p></div></section>
+<script>
+{
+  const $ = id => document.getElementById(id), battlements = (x, w, y, n) => { let d = `M${x} 210V${y}`; const s = w / (2 * n - 1); for (let i = 0; i < 2 * n - 1; i++) d += `H${(x + s * (i + 1)).toFixed(1)}` + (i < 2 * n - 2 ? `V${i % 2 ? y : y + 7}` : ''); return d + 'V210Z'; };
+  $('muro').setAttribute('d', battlements(0, 400, 142, 20));
+  $('cubos').setAttribute('d', [30, 122, 214, 306].map(x => battlements(x, 38, 118, 3)).join(''));
+  const zones = [['avila', 'Europe/Madrid'], ['cumana', 'America/Caracas']];
+  const read = (zone, now) => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now)) p[type] = +value; return p; };
+  // El tiempo (Open-Meteo): Ávila, Cumaná y Gredos, que solo da la nieve. Si falla, la página sigue con la hora.
+  let sky = [], snow = 0, asked = 0;
+  const kindOf = c => c <= 2 ? 'clear' : c >= 95 ? 'storm' : c <= 48 || (c >= 71 && c <= 77) || c >= 85 ? 'cloud' : 'rain';
+  const emoji = (c, phase) => c <= 1 ? (phase === 'night' ? '🌙' : '☀️') : c === 2 ? (phase === 'night' ? '☁️' : '⛅') : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c >= 95 ? '⛈️' : (c >= 71 && c <= 77) || c >= 85 ? '🌨️' : '🌧️';
+  const weather = async () => {
+    if (Date.now() - asked < 9e5) return;
+    asked = Date.now();
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.66,10.46,40.25&longitude=-4.7,-64.18,-5.3&current=temperature_2m,weather_code,snow_depth');
+      if (!r.ok) throw new Error(r.status);
+      const now = (await r.json()).map(x => x.current);
+      sky = now.slice(0, 2).map(x => ({ temp: x.temperature_2m, code: x.weather_code }));
+      snow = now[2].snow_depth || 0;
+      draw();
+    } catch (e) { asked = Date.now() - 84e4; }   // otra vez dentro de un minuto
+  };
+  const draw = () => {
+    const now = new Date(), at = zones.map(([, z]) => read(z, now)), utc = at.map(p => Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute)), gap = Math.round((utc[0] - utc[1]) / 36e5);
+    zones.forEach(([id, zone], i) => {
+      const p = at[i], box = $(id), h = p.hour;
+      box.dataset.p = h >= 7 && h < 17 ? 'day' : (h >= 5 && h < 7) || (h >= 17 && h < 20) ? 'dusk' : 'night';
+      const time = box.querySelector('.t'), half = document.createElement('small');
+      half.textContent = h < 12 ? 'a. m.' : 'p. m.';
+      time.replaceChildren((h % 12 || 12) + ':' + String(p.minute).padStart(2, '0'), half);
+      const day = new Intl.DateTimeFormat('es', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+      box.querySelector('.d').textContent = day[0].toUpperCase() + day.slice(1);
+      const w = sky[i], kind = w && kindOf(w.code);
+      if (kind && kind !== 'clear') box.dataset.k = kind; else delete box.dataset.k;
+      box.querySelector('.w').textContent = [w && `${Math.round(w.temp)} ºC ${emoji(w.code, box.dataset.p)}`, i ? '' : `${gap} horas más que en Cumaná`].filter(Boolean).join(' · ');
+    });
+    $('snow').style.display = snow > .02 ? '' : 'none';
+  };
+  const tick = () => { draw(); weather(); setTimeout(tick, 60050 - Date.now() % 60000); };
+  tick();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); weather(); } });
+}
+</script>
+</body>
+</html>
