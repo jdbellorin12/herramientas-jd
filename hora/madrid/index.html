@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hora en Madrid y Cumaná</title>
+<meta name="description" content="La hora y el tiempo ahora mismo en Madrid y en Cumaná.">
+<meta property="og:title" content="Hora en Madrid y Cumaná">
+<meta property="og:description" content="La hora y el tiempo ahora mismo en Madrid y en Cumaná.">
+<meta name="theme-color" content="#0B0F4A">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0B0F4A;display:grid;grid-template-rows:repeat(2,minmax(330px,1fr));overflow-x:clip}
+section{position:relative;overflow:hidden;background:linear-gradient(var(--s1),var(--s2) 62%);color:var(--ink)}
+section>div{position:relative;padding:clamp(18px,4vh,44px) clamp(20px,5vw,56px)}
+h1{margin:0;font-size:clamp(20px,5vw,30px);font-weight:500;line-height:1.2}
+p{margin:0}
+.t{font-size:clamp(54px,15vw,104px);font-weight:700;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t small{font-size:.36em;font-weight:600;margin-left:.3em}
+.d{font-size:17px}
+svg{position:absolute;left:0;bottom:0;width:100%;height:52%;display:block}
+i{position:absolute;right:9%;top:11%;width:clamp(40px,11vw,68px);aspect-ratio:1;border-radius:50%;background:var(--sun)}
+section[data-p=day]{--s1:#4FB3FF;--s2:#C4ECFF;--ink:#06243D;--sun:#FFE27A;--far:#7E8FD6;--snow:#fff;--wall:#E3B05B;--shade:#C8924A;--land:#A9C26A;--araya:#D9A066;--sea:#1BB6CB;--sea2:#5FD0DC;--boat:#E4573D;--palm:#2F8F5B;--trunk:#8A5A35;--walk:#EBDDD0;--sand:#F6D58E;--lit:transparent}
+section[data-p=dusk]{--s1:#FF7F78;--s2:#FFD27A;--ink:#240803;--sun:#FFF0B8;--far:#9A6FA8;--snow:#FFE3EC;--wall:#E08A4A;--shade:#BE6A3C;--land:#B08A5A;--araya:#B0705A;--sea:#F0788F;--sea2:#F7A09C;--boat:#A83A3A;--palm:#2A6A52;--trunk:#6B4433;--walk:#E3B3A6;--sand:#EDB57C;--lit:transparent}
+section[data-p=night]{--s1:#0B0F4A;--s2:#3B2C8F;--ink:#fff;--sun:#F4F0DC;--far:#262A66;--snow:#8E97CC;--wall:#4A3B5E;--shade:#392D4C;--land:#1D2A3F;--araya:#4A3A66;--sea:#0E3A66;--sea2:#1D4F7E;--boat:#B04A5A;--palm:#0F5A50;--trunk:#1B2046;--walk:#2E3A70;--sand:#3A4A7C;--lit:#FFD866}
+section[data-p=day][data-k=cloud]{--s1:#9FB4C8;--s2:#D5DEE8}section[data-p=day][data-k=rain]{--s1:#8FA5BA;--s2:#C3CFDB}section[data-p=day][data-k=storm]{--s1:#4E5A72;--s2:#8791A4;--ink:#fff}
+section[data-p=dusk][data-k=cloud]{--s1:#D09A98;--s2:#EBC9A8}section[data-p=dusk][data-k=rain]{--s1:#B99AA2;--s2:#D8B9B0}section[data-p=dusk][data-k=storm]{--s1:#5B4A63;--s2:#9A7E86;--ink:#fff}
+section[data-p=night][data-k=cloud]{--s1:#1A2048;--s2:#3A3F6E}section[data-p=night][data-k=rain]{--s1:#121833;--s2:#2F3858}section[data-p=night][data-k=storm]{--s1:#0A0D22;--s2:#232842}
+section[data-k] i{display:none}
+#madrid[data-p]{--wall:#EFE4D2;--shade:#CDBBA0;--hole:#6F7FC4;--city:#A3AEDF;--land:#8DBB62}
+#madrid[data-p=dusk]{--wall:#F0B48A;--shade:#CC8465;--hole:#7A4F86;--city:#B57FA6;--land:#8E8450}
+#madrid[data-p=night]{--wall:#C9A56A;--shade:#96754C;--hole:#3A2A3E;--city:#1D2052;--land:#1D2F3F}
+@media(min-width:700px) and (orientation:landscape){body{grid-template:minmax(340px,1fr)/repeat(2,minmax(0,1fr))}.t{font-size:clamp(54px,8vw,120px)}h1{font-size:clamp(20px,2.4vw,32px)}i{width:clamp(36px,5vw,72px)}}
+</style>
+</head>
+<body>
+<section id="madrid" data-p="day"><i></i>
+<svg viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
+<path fill="var(--far)" d="M0 100L40 78L78 86L122 52L156 66L204 40L250 64L292 50L338 74L372 62L400 76V206H0Z"/>
+<g id="snow" fill="var(--snow)"><path d="M122 52L102 68L116 65L126 73L142 60ZM204 40L178 54L194 53L206 64L228 52ZM292 50L270 58L286 60L298 68L313 61Z"/></g>
+<path fill="var(--city)" d="M0 150h16v-14h18v22h16v-12h20v20h330v40H0ZM336 64h13v110h-13zM353 72l12-7v110h-12zM369 58q6-6 12 0v116h-12zM385 68h12v106h-12z"/>
+<path fill="var(--lit)" d="M340 76h4v6h-4zM340 98h4v6h-4zM357 86h4v6h-4zM373 74h4v6h-4zM373 104h4v6h-4zM389 90h4v6h-4zM20 144h4v5h-4zM56 154h4v5h-4z"/>
+<path fill="var(--wall)" d="M90 128H310V208H90ZM162 98H238V128H162ZM156 98Q200 72 244 98Z"/>
+<path fill="var(--shade)" d="M84 122H316V130H84ZM156 95H244V100H156ZM176 106H224V117H176ZM104 122q0-10 6-12q6 2 6 12zM136 122q0-10 6-12q6 2 6 12zM252 122q0-10 6-12q6 2 6 12zM284 122q0-10 6-12q6 2 6 12zM94 134h5v70h-5zM122 134h5v70h-5zM132 134h5v70h-5zM174 134h5v70h-5zM221 134h5v70h-5zM263 134h5v70h-5zM273 134h5v70h-5zM301 134h5v70h-5z"/>
+<path fill="var(--hole)" d="M143 206V159A13 13 0 0 1 169 159V206ZM184 206V156A16 16 0 0 1 216 156V206ZM231 206V159A13 13 0 0 1 257 159V206ZM104 206V160h14V206ZM282 206V160h14V206Z"/>
+<path fill="var(--land)" d="M0 206H400V240H0Z"/><path fill="var(--walk)" d="M184 206H216L262 240H138Z"/>
+</svg>
+<div><h1>Madrid</h1><p class="t"></p><p class="d"></p><p class="d w"></p></div></section>
+<section id="cumana" data-p="day"><i></i>
+<svg viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
+<path fill="var(--araya)" d="M0 86Q50 58 96 70T196 62T300 72T400 60V104H0Z"/>
+<path fill="var(--sea)" d="M0 100H400V240H0Z"/><path fill="var(--sea2)" d="M0 100H400V108H0Z"/>
+<path fill="var(--sand)" d="M0 130H214Q166 176 118 240H0Z"/><path fill="var(--walk)" d="M0 130H214Q202 141 192 151H0Z"/>
+<path fill="var(--lit)" d="M20 134h7v9h-7zM74 134h7v9h-7zM128 134h7v9h-7zM176 134h7v9h-7z"/>
+<path fill="var(--boat)" d="M252 137Q286 144 330 128L314 155H264Z"/><path fill="none" stroke="var(--walk)" stroke-width="3" d="M257 143Q288 149 325 136"/>
+<g fill="none" stroke-linecap="round" stroke-width="7"><path stroke="var(--trunk)" d="M56 222Q62 128 90 62M112 206Q112 150 138 104"/>
+<path stroke="var(--palm)" d="M90 62Q62 26 34 54M90 62Q52 60 48 102M90 62Q90 26 62 16M90 62Q110 22 142 48M90 62Q122 60 128 92M138 104Q118 82 100 98M138 104Q116 104 114 128M138 104Q134 78 150 72M138 104Q156 80 176 98M138 104Q160 106 164 128"/></g>
+</svg>
+<div><h1>Cumaná</h1><p class="t"></p><p class="d"></p><p class="d w"></p></div></section>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const zones = [['madrid', 'Europe/Madrid'], ['cumana', 'America/Caracas']];
+  const read = (zone, now) => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now)) p[type] = +value; return p; };
+  // El tiempo (Open-Meteo): Madrid, Cumaná y Guadarrama, que solo da la nieve. Si falla, la página sigue con la hora.
+  let sky = [], snow = 0, asked = 0;
+  const kindOf = c => c <= 2 ? 'clear' : c >= 95 ? 'storm' : c <= 48 || (c >= 71 && c <= 77) || c >= 85 ? 'cloud' : 'rain';
+  const emoji = (c, phase) => c <= 1 ? (phase === 'night' ? '🌙' : '☀️') : c === 2 ? (phase === 'night' ? '☁️' : '⛅') : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c >= 95 ? '⛈️' : (c >= 71 && c <= 77) || c >= 85 ? '🌨️' : '🌧️';
+  const weather = async () => {
+    if (Date.now() - asked < 9e5) return;
+    asked = Date.now();
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.42,10.46,40.85&longitude=-3.7,-64.18,-3.96&current=temperature_2m,weather_code,snow_depth');
+      if (!r.ok) throw new Error(r.status);
+      const now = (await r.json()).map(x => x.current);
+      sky = now.slice(0, 2).map(x => ({ temp: x.temperature_2m, code: x.weather_code }));
+      snow = now[2].snow_depth || 0;
+      draw();
+    } catch (e) { asked = Date.now() - 84e4; }   // otra vez dentro de un minuto
+  };
+  const draw = () => {
+    const now = new Date(), at = zones.map(([, z]) => read(z, now)), utc = at.map(p => Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute)), gap = Math.round((utc[0] - utc[1]) / 36e5);
+    zones.forEach(([id, zone], i) => {
+      const p = at[i], box = $(id), h = p.hour;
+      box.dataset.p = h >= 7 && h < 17 ? 'day' : (h >= 5 && h < 7) || (h >= 17 && h < 20) ? 'dusk' : 'night';
+      const time = box.querySelector('.t'), half = document.createElement('small');
+      half.textContent = h < 12 ? 'a. m.' : 'p. m.';
+      time.replaceChildren((h % 12 || 12) + ':' + String(p.minute).padStart(2, '0'), half);
+      const day = new Intl.DateTimeFormat('es', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+      box.querySelector('.d').textContent = day[0].toUpperCase() + day.slice(1);
+      const w = sky[i], kind = w && kindOf(w.code);
+      if (kind && kind !== 'clear') box.dataset.k = kind; else delete box.dataset.k;
+      box.querySelector('.w').textContent = [w && `${Math.round(w.temp)} ºC ${emoji(w.code, box.dataset.p)}`, i ? '' : `${gap} horas más que en Cumaná`].filter(Boolean).join(' · ');
+    });
+    $('snow').style.display = snow > .02 ? '' : 'none';
+  };
+  const tick = () => { draw(); weather(); setTimeout(tick, 60050 - Date.now() % 60000); };
+  tick();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); weather(); } });
+}
+</script>
+</body>
+</html>
