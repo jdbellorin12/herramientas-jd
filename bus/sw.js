@@ -1,6 +1,6 @@
 // Uso sin conexión. Lo genera publica.cjs; no se edita a mano.
-const BASE = 'transbordo-e6e673cc9e', CIUDAD = 'transbordo-ciudad-26e4cf0b0f', AVISOS = 'transbordo-avisos';
-const LISTA = ["./","app.js","bus3d.js","estilo.css","flota.js","horario.js","icono-180.png","icono-192.png","lib/overpass.woff2","lib/three/loaders/GLTFLoader.js","lib/three/three.module.js","lib/three/utils/BufferGeometryUtils.js","manifest.webmanifest","mapa.js","mapa.json","mapa3d.js","motor.js","red.json","sonido.js","vivo.js","voyager.js"];
+const BASE = 'transbordo-151c9df13e', CIUDAD = 'transbordo-ciudad-26e4cf0b0f', AVISOS = 'transbordo-avisos';
+const LISTA = ["./","app.js","bus3d.js","estilo.css","flota.js","horario.js","icono2-180.png","icono2-192.png","lib/overpass.woff2","lib/three/loaders/GLTFLoader.js","lib/three/three.module.js","lib/three/utils/BufferGeometryUtils.js","manifest.webmanifest","mapa.js","mapa.json","mapa3d.js","motor.js","red.json","sonido.js","vivo.js","voyager.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(BASE).then(c => c.addAll(LISTA.map(u => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(K => Promise.all(K.filter(k => k.startsWith('transbordo-') && ![BASE, CIUDAD, AVISOS].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
