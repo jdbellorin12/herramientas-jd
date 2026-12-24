@@ -1,0 +1,126 @@
+// Motor de rutas: andar por las calles reales + autobuses con transbordos (hasta 4 autobuses).
+export const PASO = 75; // metros por minuto andando
+class Monton { constructor() { this.a = []; } get n() { return this.a.length; } mete(p, v) { const a = this.a; let i = a.length; a.push([p, v]); while (i) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; } } saca() { const a = this.a, r = a[0], u = a.pop(); if (a.length) { a[0] = u; let i = 0; for (;;) { let k = i; const l = 2 * i + 1; if (l < a.length && a[l][0] < a[k][0]) k = l; if (l + 1 < a.length && a[l + 1][0] < a[k][0]) k = l + 1; if (k === i) break; [a[i], a[k]] = [a[k], a[i]]; i = k; } } return r; } }
+
+export class Pie {
+  constructor(M) {
+    const n = M.n.length / 2; this.X = new Float32Array(n); this.Y = new Float32Array(n);
+    for (let i = 0; i < n; i++) { this.X[i] = M.n[2 * i] / 10; this.Y[i] = M.n[2 * i + 1] / 10; }
+    this.ady = Array.from({ length: n }, () => []); this.nm = M.nm; this.red = new Map(); this.B = 80;
+    for (const w of M.w) { if (w[0] === 0) continue; for (let i = 4; i < w.length; i++) { const a = w[i - 1], b = w[i], l = Math.hypot(this.X[a] - this.X[b], this.Y[a] - this.Y[b]); if (l < .01) continue;
+      const t = { a, b, l, nom: w[2], cl: w[0] }; this.ady[a].push([b, l]); this.ady[b].push([a, l]);
+      const v = new Set(), m = Math.ceil(l / 30); for (let q = 0; q <= m; q++) v.add(Math.floor((this.X[a] + (this.X[b] - this.X[a]) * q / m) / this.B) + '_' + Math.floor((this.Y[a] + (this.Y[b] - this.Y[a]) * q / m) / this.B)); for (const k of v) { if (!this.red.has(k)) this.red.set(k, []); this.red.get(k).push(t); } } }
+    this.principal();
+  }
+  // solo se engancha a la red conectada grande, no a caminos sueltos
+  principal() { const n = this.X.length, c = new Int32Array(n).fill(-1); let mej = -1, tam = 0; for (let s = 0, k = 0; s < n; s++) { if (c[s] >= 0 || !this.ady[s].length) continue; const P = [s]; c[s] = k; let q = 0; while (P.length) { const i = P.pop(); q++; for (const [j] of this.ady[i]) if (c[j] < 0) { c[j] = k; P.push(j); } } if (q > tam) { tam = q; mej = k; } k++; } this.ok = i => c[i] === mej; }
+  engancha(x, y) { const I = Math.floor(x / this.B), J = Math.floor(y / this.B); let m = null; for (let r = 1; r < 14 && !(m && m.d < (r - 1) * this.B); r += 2) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.ok(t.a)) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), px = ax + dx * k, py = ay + dy * k, d = Math.hypot(px - x, py - y); if (!m || d < m.d) m = { t, x: px, y: py, d, s: k * t.l }; } return m; }
+  calle(x, y) { const e = this.engancha(x, y); if (!e) return ''; let m = null; const I = Math.floor(x / this.B), J = Math.floor(y / this.B); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.nm[t.nom]) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), d = Math.hypot(ax + dx * k - x, ay + dy * k - y); if (d < 70 && (!m || d < m.d)) m = { d, n: this.nm[t.nom] }; } return m ? m.n : ''; }
+  desde(x, y, tope) { const e = this.engancha(x, y); if (!e) return { D: new Map(), de: new Map(), e: null, x, y }; const D = new Map(), de = new Map(), M = new Monton(), hecho = new Set(); const mete = (i, c, p) => { if (c <= tope && !(D.get(i) <= c)) { D.set(i, c); de.set(i, p); M.mete(c, i); } }; mete(e.t.a, e.d + e.s, null); mete(e.t.b, e.d + e.t.l - e.s, null); while (M.n) { const [c, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); for (const [j, l] of this.ady[i]) mete(j, c + l, i); } return { D, de, e, x, y }; }
+  hasta(R, p) { const g = p.g === undefined ? (p.g = this.engancha(p.x, p.y)) : p.g; if (!g || !R.e) return Infinity; if (g.t === R.e.t) return g.d + R.e.d + Math.abs(g.s - R.e.s); const a = R.D.get(g.t.a), b = R.D.get(g.t.b); return g.d + Math.min(a == null ? Infinity : a + g.s, b == null ? Infinity : b + g.t.l - g.s); }
+  camino(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return [[R.x, R.y], [p.x, p.y]]; const F = [[p.x, p.y], [g.x, g.y]]; if (g.t !== R.e.t) { const a = R.D.get(g.t.a), b = R.D.get(g.t.b); let i = (a == null ? Infinity : a + g.s) <= (b == null ? Infinity : b + g.t.l - g.s) ? g.t.a : g.t.b; while (i != null) { F.push([this.X[i], this.Y[i]]); i = R.de.get(i); } } F.push([R.e.x, R.e.y], [R.x, R.y]); return F.reverse(); }
+}
+
+export const FESTIVOS = new Set(['2026-12-25', '2027-01-01', '2027-01-06', '2027-03-25', '2027-03-26', '2027-04-23', '2027-05-01', '2027-10-12', '2027-10-15', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-25']);
+export const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export function tipoDia(f) { if (FESTIVOS.has(f)) return 'F'; const d = new Date(f + 'T12:00').getDay(); return d === 0 ? 'D' : d === 6 ? 'S' : 'L'; }
+export const viajesDia = (r, tipo) => r.tr[tipo === 'F' ? (r.l === '4' ? 'S' : 'D') : tipo];
+
+export class Red {
+  constructor(R) { this.lineas = R.lineas; this.linea = Object.fromEntries(R.lineas.map(l => [l.id, l])); this.paradas = R.paradas; this.p = Object.fromEntries(R.paradas.map(p => [p.id, p])); this.rutas = R.rutas; this.tras = {}; for (const p of R.paradas) { p.r = []; this.tras[p.id] = []; } R.rutas.forEach((r, i) => { r.i = i; r.st.forEach((s, j) => this.p[s].r.push([i, j])); }); for (let i = 0; i < R.tras.length; i += 3) this.tras[R.tras[i]].push([String(R.tras[i + 1]), R.tras[i + 2]]); this.dias = {}; this.retraso = {}; }
+  // horario de una fecha: el bajado hoy de Avanza si lo hay; si no, el guardado
+  dia(f) { return this.dias[f] ||= { origen: 'guardado', v: this.rutas.map(r => viajesDia(r, tipoDia(f))) }; }
+  lineasDe(id) { return [...new Set(this.p[id].r.map(([i]) => this.rutas[i].l))]; }
+  salidas(id, f, desde = 0, cuantas = 99, corte = () => false) { const o = []; for (const [i, j] of this.p[id].r) { const r = this.rutas[i]; if (j === r.st.length - 1 || corte(r, id)) continue; this.dia(f).v[i].forEach((v, k) => { if (v[j] == null) return; const t = v[j] + this.ret(f, i, k, j); if (t >= desde) o.push({ t, plan: v[j], l: r.l, i, k, j, fin: r.st.at(-1) }); }); } return o.sort((a, b) => a.t - b.t).slice(0, cuantas); }
+  ret(f, i, k, j) { const q = this.retraso[f + '|' + i + '|' + k]; return q && j >= q.j - 8 ? q.m : 0; }
+}
+
+// Un barrido desde una hora de salida: para cada número de autobuses, la llegada más temprana
+function barrido(N, f, t0, acc, egr, corte, tope) {
+  const D = N.dia(f).v, mejor = {}, K = [{}]; for (const [s, w] of acc) { K[0][s] = { t: t0 + w, w }; mejor[s] = t0 + w; }
+  const sal = []; let marca = new Set(acc.map(a => a[0])), techo = Infinity;
+  for (let k = 1; k <= tope && marca.size; k++) {
+    const L = {}, q = new Map(); for (const s of marca) for (const [i, j] of N.p[s].r) if (!(q.get(i) <= j)) q.set(i, j);
+    for (const [i, j0] of q) { const r = N.rutas[i]; let v = null, vk = -1, sube = -1;
+      for (let j = j0; j < r.st.length; j++) { const s = r.st[j], cerrada = corte(r, s);
+        if (v && v[j] != null && !cerrada) { const t = v[j] + N.ret(f, i, vk, j); if (t < (mejor[s] ?? Infinity) && t < techo) { mejor[s] = t; L[s] = { t, bus: { i, k: vk, a: sube, b: j } }; } }
+        const e = K[k - 1][s]; if (e && !cerrada && j < r.st.length - 1) { // 1 min de margen al cambiar, salvo seguir en la misma línea en cabecera
+          const mar = k === 1 || (e.bus && N.rutas[e.bus.i].l === r.l) ? 0 : 1, lim = e.t + mar; let c = -1; for (let x = 0; x < D[i].length; x++) { const h = D[i][x][j]; if (h != null && h + N.ret(f, i, x, j) >= lim) { c = x; break; } }
+          if (c >= 0 && (!v || v[j] == null || D[i][c][j] < v[j])) { v = D[i][c]; vk = c; sube = j; } } } }
+    // andar entre paradas
+    const A = {}; for (const s in L) for (const [d, m] of N.tras[s]) { const t = L[s].t + Math.ceil(m / PASO); if (t < (mejor[d] ?? Infinity) && t < (A[d]?.t ?? Infinity)) A[d] = { t, pie: { de: s, m } }; }
+    const T = { ...L }; for (const d in A) { mejor[d] = A[d].t; if (!T[d] || A[d].t < T[d].t) T[d] = { ...A[d], bus0: L[d] }; }
+    K[k] = T; let fin = null; for (const [s, w] of egr) { const e = L[s]; if (e && e.t + w < (fin?.t ?? Infinity)) fin = { t: e.t + w, s, w }; }
+    if (fin && fin.t < techo) { techo = fin.t; const P = []; let s = fin.s, kk = k, e = L[s]; for (;;) { P.unshift(e); const de = N.rutas[e.bus.i].st[e.bus.a]; kk--; const p = K[kk][de]; if (kk === 0) { sal.push({ acc: [de, p.w], egr: [fin.s, fin.w], bus: P.map(z => z.bus), arr: fin.t }); break; } if (p.pie) { const q = K[kk][p.pie.de]; e = q.bus ? q : q.bus0; } else e = p; if (!e?.bus) { break; } } }
+    marca = new Set(Object.keys(T));
+  }
+  return sal;
+}
+
+// Planificador completo. o = { f, modo:'salir'|'llegar', t, acc, egr, andar (metros directos), corte, maxBus }
+export function planifica(N, o) {
+  const { f, t, acc, egr } = o, corte = o.corte || (() => false), vistos = new Map(), n = o.maxBus || 4;
+  const [a, b] = o.modo === 'llegar' ? [Math.max(0, t - 110), t] : [t, t + 75];
+  const mete = q => { const J = viste(N, f, q, corte); if (!J || (o.modo === 'llegar' && J.arr > t) || J.dep < a) return; const c = J.tramos.map(x => x.l + x.a + '-' + x.b + '@' + x.h0).join('|'); if (!vistos.has(c)) vistos.set(c, J); };
+  const cerca = [acc, egr].map(L => { const m = Math.min(...L.map(z => z[1])); return L.filter(z => z[1] <= Math.max(5, m + 1)); });
+  for (let x = a; x <= b; x += 2) { for (const q of barrido(N, f, x, acc, egr, corte, n)) mete(q); if (cerca[0].length < acc.length || cerca[1].length < egr.length) for (const q of barrido(N, f, x, cerca[0], cerca[1], corte, n)) mete(q); for (const q of barrido(N, f, x, acc, egr, corte, 1)) mete(q); }
+  let J = [...vistos.values()];
+  // fuera lo que otra opción mejora en todo
+  J = J.filter(p => !J.some(q => q !== p && q.dep >= p.dep && q.arr <= p.arr && q.buses <= p.buses && q.pie <= p.pie + 90 && (q.dep > p.dep || q.arr < p.arr || q.buses < p.buses || q.pie < p.pie - 90)));
+  const nota = p => (o.modo === 'llegar' ? t - p.dep : p.arr - t) + (p.arr - p.dep) * .25 + (p.buses - 1) * 3 + p.pie / PASO * .5 + (p.justo ? 3 : 0);
+  J.forEach(p => p.nota = nota(p)); J.sort((p, q) => p.nota - q.nota);
+  const dir = J.filter(p => p.buses === 1).sort((p, q) => o.modo === 'llegar' ? q.dep - p.dep : p.arr - q.arr)[0];
+  const pieMin = o.andar <= 5200 ? Math.ceil(o.andar / PASO) : null;
+  for (const p of J) { if (p.buses > 1) { p.ahorro = dir ? (o.modo === 'llegar' ? p.dep - dir.dep : dir.arr - p.arr) : null; p.soloTras = !dir; } p.lento = pieMin != null && p.arr - p.dep > pieMin; }
+  return { op: J.slice(0, 7), pieMin, dir };
+}
+function viste(N, f, q, corte) {
+  const D = N.dia(f).v, T = q.bus.map(b => { const r = N.rutas[b.i], v = D[b.i][b.k]; return { l: r.l, i: b.i, k: b.k, ja: b.a, jb: b.b, a: r.st[b.a], b: r.st[b.b], h0: v[b.a] + N.ret(f, b.i, b.k, b.a), h1: v[b.b] + N.ret(f, b.i, b.k, b.b) }; });
+  if (T.some(x => x.jb <= x.ja)) return null;
+  let pie = (q.acc[1] + q.egr[1]) * PASO, justo = false; const tr = [];
+  for (let i = 1; i < T.length; i++) { const A = T[i - 1], B = T[i]; const m = A.b === B.a ? 0 : (N.tras[A.b].find(z => z[0] === B.a) || [0, 0])[1], w = Math.ceil(m / PASO), mar = B.h0 - A.h1 - w; if (mar < 0) return null; const misma = A.l === B.l && A.b === B.a; const sig = N.salidas(B.a, f, B.h0 + 1, 99, corte).find(z => z.l === B.l && z.i === B.i); tr.push({ m, w, mar, misma, sig: sig ? sig.t : null }); pie += m; if (mar < 3 && !misma) justo = true; }
+  // la misma línea circular que sigue no cuenta como cambio
+  return { tramos: T, tr, dep: T[0].h0 - q.acc[1], arr: T.at(-1).h1 + q.egr[1], acc: q.acc, egr: q.egr, buses: T.length - tr.filter(x => x.misma).length, pie: Math.round(pie), justo };
+}
+export function accesos(P, N, x, y, tope = 1100) { const R = P.desde(x, y, 5200), L = []; if (!R.e) { for (const s of N.paradas) { const d = Math.hypot(s.x - x, s.y - y) * 1.3; if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } return { R, L }; } for (const s of N.paradas) { const d = P.hasta(R, s); if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } if (!L.length) { const c = N.paradas.map(s => [s.id, P.hasta(R, s)]).sort((a, b) => a[1] - b[1]).slice(0, 4).filter(z => z[1] < 3600); for (const [i, d] of c) L.push([i, Math.ceil(d / PASO)]); } return { R, L }; }
+
+// ————— Retrasos —————
+// Reparto de partida (minutos → probabilidad) según la experiencia de un usuario habitual: 2-5 min lo normal, 10 o más a menudo.
+export const RETRASOS = [[0, .15], [2, .30], [5, .28], [8, .12], [12, .10], [18, .05]];
+const EN_VIVO = [[0, .55], [2, .28], [5, .13], [9, .04]]; // si el autobús ya se ve en directo, queda menos incertidumbre
+export function reparto(medidas, exig = 1) { // medidas: { min: veces } de esa línea; 60 observaciones pesan igual que la base
+  const B = RETRASOS.map(([m, p]) => [Math.round(m * exig), p]); let n = 0; const c = B.map(() => 0); for (const k in medidas || {}) { const m = Math.max(0, +k); let j = 0; B.forEach((b, i) => { if (Math.abs(b[0] - m) < Math.abs(B[j][0] - m)) j = i; }); c[j] += medidas[k]; n += medidas[k]; }
+  return B.map(([m, p], i) => [m, (p * 60 + c[i]) / (60 + n)]);
+}
+// Simula todas las combinaciones de retrasos de un viaje, con transbordos perdidos incluidos.
+// o = { f, rep(linea) → reparto, corte, cita (min o null), pieDest(parada) → min andando hasta el destino }
+export function fiabilidad(N, J, o) {
+  const sal = []; const f = o.f;
+  const paso = (i, llego, p, d0, nota) => {
+    if (p < 1e-4) return; if (i === J.tramos.length) { sal.push([llego + J.egr[1], p, nota]); return; }
+    const T = J.tramos[i], mia = i && J.tr[i - 1].misma, vivo = N.retraso[f + '|' + T.i + '|' + T.k];
+    for (const [d, q] of mia ? [[d0, 1]] : vivo ? EN_VIVO : o.rep(T.l)) {
+      const lim = i ? llego + (mia ? 0 : J.tr[i - 1].w) : -1; let h0 = T.h0 + d, h1 = T.h1 + d, perdido = false;
+      if (h0 < lim && !mia) { perdido = true; const D = N.dia(f).v[T.i]; let c = null; for (const v of D) if (v[T.ja] != null && v[T.jb] != null && v[T.ja] + d >= lim) { c = v; break; }
+        const pie = o.pieDest ? llego + o.pieDest(J.tramos[i - 1].b) : Infinity, bus = c ? c[T.jb] + d : Infinity;
+        if (pie < bus + J.egr[1]) { sal.push([pie, p * q, 'andando']); continue; } if (bus === Infinity) { sal.push([9999, p * q, 'sin']); continue; } h1 = bus; }
+      if (mia) h1 = Math.max(h1, llego + (T.h1 - T.h0)); paso(i + 1, h1, p * q, d, perdido ? 'perdido' : nota); } };
+  paso(0, 0, 1, 0, ''); sal.sort((a, b) => a[0] - b[0]); const cuantil = z => { let s = 0; for (const [t, p] of sal) { s += p; if (s >= z - 1e-9) return t; } return sal.at(-1)[0]; };
+  const perd = sal.reduce((s, q) => s + (q[2] ? q[1] : 0), 0);
+  return { tipica: cuantil(.5), mala: cuantil(.9), peor: cuantil(.95), aTiempo: o.cita == null ? null : sal.reduce((s, q) => s + (q[0] <= o.cita ? q[1] : 0), 0), pierde: J.tr.length ? perd : 0 };
+}
+// Hasta cuándo esperar en la parada. Con cita: la última hora a la que aún llegas andando. Sin cita: cuando andar ya gana al autobús.
+export function esperaMax(J, i, o) {
+  const T = J.tramos[i], pie = o.pieDest(T.a); if (!isFinite(pie)) return null; const resto = J.arr - T.h0; // lo que se tarda desde que sube
+  if (o.cita != null) { const h = o.cita - pie; return { pie, hora: h, llega: h + pie, vale: h >= T.h0 }; }
+  const h = T.h0 + Math.max(0, pie - resto); return { pie, hora: h, llega: h + pie, vale: pie - resto >= 0 && pie <= 60 };
+}
+// Con cita: busca con colchón y se queda con lo que llega a tiempo incluso en un mal día
+export function planCita(N, o) {
+  const cita = o.t, col = o.colchon ?? 10; let r = planifica(N, { ...o, modo: 'llegar', t: cita - col }); const F = J => { J.fia = fiabilidad(N, J, { ...o, cita }); return J; }; let L = r.op.map(F);
+  const mas = planifica(N, { ...o, modo: 'llegar', t: cita - col - 22 }).op.map(F); const v = new Set(L.map(q => q.dep + '|' + q.arr)); for (const q of mas) if (!v.has(q.dep + '|' + q.arr)) L.push(q);
+  const seguro = q => q.fia.aTiempo >= .945; L.sort((a, b) => seguro(b) - seguro(a) || (seguro(a) ? b.dep - a.dep || a.nota - b.nota : b.fia.aTiempo - a.fia.aTiempo)); L.forEach(q => q.seguro = seguro(q)); return { op: L.slice(0, 7), pieMin: r.pieMin };
+}
+
+// Quita idas y vueltas cortas del trazado (paradas que caen fuera de la calzada) para dibujarlo limpio
+export function limpia(P) { let Q = P.filter((p, i) => !i || Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) > .8); for (let v = 0; v < 6; v++) { const R = []; let c = 0; for (let i = 0; i < Q.length; i++) { const a = R.at(-1), b = Q[i], d = Q[i + 1]; if (a && d) { const x = b[0] - a[0], y = b[1] - a[1], u = d[0] - b[0], w = d[1] - b[1], l = Math.hypot(x, y), m = Math.hypot(u, w); if (l && m && (x * u + y * w) / (l * m) < -.8 && Math.min(l, m) < 14) { c++; continue; } } R.push(b); } Q = R; if (!c) break; } return Q; }

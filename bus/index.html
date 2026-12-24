@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Ávilabus but good</title>
+<meta name="description" content="Rutas en autobús urbano por Ávila, con transbordos, retrasos y mapa en 3D. App no oficial.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#16181d" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ávilabus but good"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icono-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icono-192.png">
+<style>@font-face{font-family:Overpass;src:url(lib/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/"}}</script>
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+<div id="mapa"><canvas id="m2"></canvas><canvas id="m3" hidden></canvas><canvas id="m3e" hidden></canvas></div>
+<div id="herr"><button id="b3d" aria-label="Cambiar entre 2D y 3D">3D</button><button id="byo" aria-label="Mi ubicación"><svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.8 10.4l7 2.8 2.8 7z"/></svg></button><button id="bgi" aria-label="Girar la vista" hidden><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.4-5.3M7.6 3v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div id="ficha" hidden></div>
+<div id="carga3" hidden><i></i><span>Levantando Ávila en 3D</span></div>
+<main id="hoja" data-alto="medio">
+  <button id="asa" aria-label="Subir o bajar el panel"><i></i></button>
+  <nav id="tabs" role="tablist"><button data-t="ir">Ir</button><button data-t="paradas">Paradas</button><button data-t="lineas">Líneas</button><button data-t="avisos">Avisos<i id="navi" hidden></i></button></nav>
+  <div id="cont"></div>
+</main>
+<section id="busca" hidden role="dialog" aria-label="Buscar un sitio"><header><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Parada, calle o sitio"><button id="qx">Cerrar</button></header><div id="ql"></div></section>
+<div id="tostada" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>

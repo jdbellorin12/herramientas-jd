@@ -1,0 +1,43 @@
+{
+ "id": "./",
+ "name": "Ávilabus but good",
+ "short_name": "Ávilabus but good",
+ "description": "Rutas en autobús urbano por Ávila, con transbordos y retrasos. App no oficial.",
+ "lang": "es",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#1f66b8",
+ "theme_color": "#1f66b8",
+ "categories": [
+  "navigation",
+  "travel"
+ ],
+ "icons": [
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
