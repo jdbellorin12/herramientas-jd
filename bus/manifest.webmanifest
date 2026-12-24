@@ -16,25 +16,25 @@
  ],
  "icons": [
   {
-   "src": "icono2-192.png",
+   "src": "icono3-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icono2-192.png",
+   "src": "icono3-192.png",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "maskable"
   },
   {
-   "src": "icono2-512.png",
+   "src": "icono3-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icono2-512.png",
+   "src": "icono3-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
