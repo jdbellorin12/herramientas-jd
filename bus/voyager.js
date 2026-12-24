@@ -11,7 +11,7 @@ async function donde(q, calle) {
 // j: los datos de Voyager. Solo se miran los destinos y cuáles tienes fijados
 async function mete(j, calle) {
   if (!Array.isArray(j?.destinations)) throw new Error('Ese archivo no es una copia de Voyager'); const pin = j.destPin || {}, L = [];
-  for (const x of j.destinations) { if (!x?.name || !x.query) continue; const p = await donde(x.query, calle); L.push({ n: String(x.name), lat: p?.lat ?? null, lon: p?.lon ?? null, v: pin[x.id]?.v || 0 }); }
+  for (const x of j.destinations) { if (!x?.name || !x.query) continue; const p = await donde(x.query, calle); L.push({ id: String(x.id ?? x.name), n: String(x.name), lat: p?.lat ?? null, lon: p?.lon ?? null, v: pin[x.id]?.v || 0 }); }
   L.sort((a, b) => b.v - a.v); pon(K, { t: Date.now(), L }); return L;
 }
 export const deArchivo = async (f, calle) => { let j; try { j = JSON.parse(await f.text()); } catch { throw new Error('Ese archivo no es una copia de Voyager'); } return mete(j, calle); };
