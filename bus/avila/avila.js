@@ -5,12 +5,12 @@
 //   const A = new Avila(); escena.add(A.G); await A.prepara(x, y); … cada fotograma: A.paso(x, y, { detalle, lejos });
 //   A.altura(x, y) · A.clima({ noche, nieve, mojado }) · opciones: { renderer, viste(material), quita: ['f', …], pasos, foto }
 import * as THREE from 'three';
-import { Ciudad } from './escena/ciudad.js?v=113';
-import { Mundo } from './escena/mundo.js?v=113';
-import { NIEVE, MOJADO, TIME, mergeG } from './escena/comun.js?v=113';
-import { materiales, Obra, farola } from './escena/escenarios.js?v=113';
-import { SENAL, tex } from './escena/cosas.js?v=113';
-import { Pie } from './escena/pie.js?v=113';
+import { Ciudad } from './escena/ciudad.js?v=115';
+import { Mundo } from './escena/mundo.js?v=115';
+import { NIEVE, MOJADO, TIME, mergeG } from './escena/comun.js?v=115';
+import { materiales, Obra, farola } from './escena/escenarios.js?v=115';
+import { SENAL, tex } from './escena/cosas.js?v=115';
+import { Pie } from './escena/pie.js?v=115';
 import { Trozo, FOTO, COL, alto, suelosLejos } from './lejos.js';
 
 export { Obra, materiales, farola, mergeG };
@@ -30,7 +30,7 @@ export class Avila {
   // mapa de calles, materiales y lo de alrededor del punto de salida; el resto de la ciudad llega después
   async prepara(x, y, avisa) {
     const H = this.H, D = await this.baja('calles'); H.trozo = new Map(); H.viva = new Map(); H.hay = new Set(D.t); H.C = D.C; H.B = D.B; H.lej = D.lejos; H.zonas = D.z || []; H.hayD = new Set(D.d || []); H.ruta = { pos: () => [1e7, 1e7, 0] }; H.suelos(); this.base = this.G.children.at(-1); this.G.remove(this.base);
-    const { Barrio } = await import('./escena/avila.js?v=113'); const b = H.barrio = new Barrio(H, f => f === 'medidas' ? this.baja(f).then(K => { const F = new Set((this.pasos.fuera || []).map(String)); if (this.quita.includes('paradas')) for (const k of ['marq', 'poste']) K[k] = []; for (const k of ['coches', 'policia', 'camion']) if (K[k]) K[k] = K[k].filter(c => !F.has(c[0] + ',' + c[1])); return K; }) : this.trozo(f)); b.despeja = () => { };
+    const { Barrio } = await import('./escena/avila.js?v=115'); const b = H.barrio = new Barrio(H, f => f === 'medidas' ? this.baja(f).then(K => { const F = new Set((this.pasos.fuera || []).map(String)); if (this.quita.includes('paradas')) for (const k of ['marq', 'poste']) K[k] = []; for (const k of ['coches', 'policia', 'camion']) if (K[k]) K[k] = K[k].filter(c => !F.has(c[0] + ',' + c[1])); return K; }) : this.trozo(f)); b.despeja = () => { };
     // lo de a pie de calle: río, caminos, aparcamientos, bancos… Con quita: ['paradas'], las paradas las pone quien usa esto
     H.pie = new Pie(H, f => this.detalle(f.slice(2)), D.d);
     this.falta = [...H.hay].map(k => [k, ...k.split('_').map(v => v * L)]); await this.espera(x, y, avisa); return this;
