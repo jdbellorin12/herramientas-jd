@@ -1,5 +1,5 @@
 // Uso sin conexión. Lo genera publica.cjs; no se edita a mano.
-const BASE = 'transbordo-eb7960b05b', CIUDAD = 'transbordo-ciudad-ee1f6c41da', AVISOS = 'transbordo-avisos';
+const BASE = 'transbordo-eb7960b05b', CIUDAD = 'transbordo-ciudad-a469801951', AVISOS = 'transbordo-avisos';
 const LISTA = ["./","app.js","bus3d.js","destinos.js","estilo.css","flota.js","horario.js","icono3-180.png","icono3-192.png","julian-chat.js","julian.js","lib/overpass.woff2","lib/three/loaders/GLTFLoader.js","lib/three/three.module.js","lib/three/utils/BufferGeometryUtils.js","manifest.webmanifest","mapa.js","mapa.json","mapa3d.js","motor.js","red.json","sonido.js","vivo.js","voyager.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(BASE).then(c => c.addAll(LISTA.map(u => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('message', e => { if (e.data === 'ya') self.skipWaiting(); });

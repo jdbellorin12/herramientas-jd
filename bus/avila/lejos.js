@@ -1,10 +1,10 @@
 // La ciudad entera vista de lejos: cada trozo de 480 m es una sola malla con todo dentro (suelos, casas, tejados y muralla).
 // Los cuadrados que ya están hechos con detalle se quitan de la malla cambiando sus grupos.
 import * as THREE from 'three';
-import { bend, rng } from './escena/comun.js?v=112';
-import { Ciudad } from './escena/ciudad.js?v=112';
-import { SUELO } from './escena/avila.js?v=112';
-import { materiales } from './escena/escenarios.js?v=112';
+import { bend, rng } from './escena/comun.js?v=113';
+import { Ciudad } from './escena/ciudad.js?v=113';
+import { SUELO } from './escena/avila.js?v=113';
+import { materiales } from './escena/escenarios.js?v=113';
 
 const enRed = Ciudad.prototype.enRed, i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer);
 const CAPA = { asf: [0, 9], adq: [0, 5], tie: [0, 7.5], ace: [0.13, 2], pav: [0.125, 4], ces: [0.12, 5], sue: [-0.03, 7.5], isl: [0.17, 5], ...SUELO };
