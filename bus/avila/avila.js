@@ -1,15 +1,17 @@
 // Ávila en 3D: el modelo de la app Voyager, suelto, para ponerlo en cualquier escena de three.js.
-// escena/ y ciudad/ son copia exacta de voyager-app (tools/trae-avila.sh); aquí solo se decide qué se dibuja y cuándo.
+// escena/ y ciudad/ no se tocan aquí: las trae solas reparte.py, de avila-modelo, el modelo común de todas las apps.
+// Este archivo y lejos.js solo deciden qué se dibuja y cuándo.
 // Coordenadas fijas: X = metros al este, Y = altura, Z = -metros al norte.
 //   const A = new Avila(); escena.add(A.G); await A.prepara(x, y); … cada fotograma: A.paso(x, y, { detalle, lejos });
 //   A.altura(x, y) · A.clima({ noche, nieve, mojado }) · opciones: { renderer, viste(material), quita: ['f', …], pasos, foto }
 import * as THREE from 'three';
-import { Ciudad } from './escena/ciudad.js?v=101';
-import { Mundo } from './escena/mundo.js?v=101';
-import { NIEVE, MOJADO, TIME, mergeG } from './escena/comun.js?v=101';
-import { materiales, Obra, farola } from './escena/escenarios.js?v=101';
-import { SENAL, tex } from './escena/cosas.js?v=101';
-import { Trozo, FOTO, COL, alto } from './lejos.js';
+import { Ciudad } from './escena/ciudad.js?v=112';
+import { Mundo } from './escena/mundo.js?v=112';
+import { NIEVE, MOJADO, TIME, mergeG } from './escena/comun.js?v=112';
+import { materiales, Obra, farola } from './escena/escenarios.js?v=112';
+import { SENAL, tex } from './escena/cosas.js?v=112';
+import { Pie } from './escena/pie.js?v=112';
+import { Trozo, FOTO, COL, alto, suelosLejos } from './lejos.js';
 
 export { Obra, materiales, farola, mergeG };
 const C = 120, L = 480, i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), dist = (c, x, y, t) => Math.hypot(Math.max(c[0] - x, 0, x - c[0] - t), Math.max(c[1] - y, 0, y - c[1] - t));
@@ -27,11 +29,14 @@ export class Avila {
   async baja(f) { for (let i = 0; ; i++) try { const r = await fetch(this.dir + f + '.json'); if (!r.ok) throw new Error('No se ha podido bajar un trozo de Ávila (' + r.status + ')'); return await r.json(); } catch (e) { if (i > 2) throw e; await new Promise(s => setTimeout(s, 700 * (i + 1))); } }
   // mapa de calles, materiales y lo de alrededor del punto de salida; el resto de la ciudad llega después
   async prepara(x, y, avisa) {
-    const H = this.H, D = await this.baja('calles'); H.trozo = new Map(); H.viva = new Map(); H.hay = new Set(D.t); H.C = D.C; H.B = D.B; H.lej = D.lejos; H.ruta = { pos: () => [1e7, 1e7, 0] }; H.suelos(); this.base = this.G.children.at(-1); this.G.remove(this.base);
-    const { Barrio } = await import('./escena/avila.js?v=101'); const b = H.barrio = new Barrio(H, f => f === 'medidas' ? this.baja(f).then(K => { const F = new Set((this.pasos.fuera || []).map(String)); for (const k of ['coches', 'policia', 'camion']) if (K[k]) K[k] = K[k].filter(c => !F.has(c[0] + ',' + c[1])); return K; }) : this.trozo(f)); b.despeja = () => { };
+    const H = this.H, D = await this.baja('calles'); H.trozo = new Map(); H.viva = new Map(); H.hay = new Set(D.t); H.C = D.C; H.B = D.B; H.lej = D.lejos; H.zonas = D.z || []; H.hayD = new Set(D.d || []); H.ruta = { pos: () => [1e7, 1e7, 0] }; H.suelos(); this.base = this.G.children.at(-1); this.G.remove(this.base);
+    const { Barrio } = await import('./escena/avila.js?v=112'); const b = H.barrio = new Barrio(H, f => f === 'medidas' ? this.baja(f).then(K => { const F = new Set((this.pasos.fuera || []).map(String)); if (this.quita.includes('paradas')) for (const k of ['marq', 'poste']) K[k] = []; for (const k of ['coches', 'policia', 'camion']) if (K[k]) K[k] = K[k].filter(c => !F.has(c[0] + ',' + c[1])); return K; }) : this.trozo(f)); b.despeja = () => { };
+    // lo de a pie de calle: río, caminos, aparcamientos, bancos… Con quita: ['paradas'], las paradas las pone quien usa esto
+    H.pie = new Pie(H, f => this.detalle(f.slice(2)), D.d);
     this.falta = [...H.hay].map(k => [k, ...k.split('_').map(v => v * L)]); await this.espera(x, y, avisa); return this;
   }
   trozo(k) { const H = this.H; let p = H.trozo.get(k); if (p) return p.p; p = { c: null }; H.trozo.set(k, p); return p.p = this.baja(k).then(c => { for (const q of c) { this.celdas.set(q.x + '_' + q.y, q); if (q.z3 && typeof q.h === 'string') { q.h64 = q.h; q.h = i16(q.h); } } p.h = new Map(c.map(q => [q.x + '_' + q.y, q.h])); p.c = c; this.cola.push([k, c]); return c.map(q => q.z3 ? { ...q, h: q.h64 } : q); }).catch(e => { H.trozo.delete(k); throw e; }); }
+  detalle(k) { const M = this.det = this.det || new Map(); let p = M.get(k); if (!p) { M.set(k, p = this.baja('d_' + k).then(d => { if (this.quita.includes('paradas')) delete d.par; return d; })); p.catch(() => M.delete(k)); } return p.then(d => ({ ...d })); }
   async espera(x, y, avisa, r = 330) { const K = this.falta.filter(q => dist(q.slice(1), x, y, L) < r); let n = 0; await Promise.all(K.map(q => this.trozo(q[0]).then(() => avisa && avisa(.6 * ++n / K.length)))); const N = this.cola.length || 1; while (this.cola.length) { this.faena(40); if (avisa) avisa(.6 + .4 * (1 - this.cola.length / N)); await turno(); } this.cintas(); }
   altura(x, y) { return this.H.altura(x, y); }
   // ¿es una de las calles medidas con vídeo? (llevan sus propios rótulos)
@@ -58,7 +63,8 @@ export class Avila {
     for (const k in o.L) o.L[k].forEach(g => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); }); const G = new THREE.Group(); o.fin(G); G.traverse(m => { m.frustumCulled = true; }); return G;
   }
   // mallas de lejos de los trozos que van llegando, sin dar tirones
-  faena(ms) { const t0 = performance.now(); while (this.cola.length && performance.now() - t0 < ms) { const [k, c] = this.cola[0]; this.obra = this.obra || new Trozo(c, this.H); if (this.obra.paso()) continue; const T = this.obra; this.obra = null; this.cola.shift(); this.lejos.set(k, T); T.G.position.y = -.06; T.G.updateMatrixWorld(true); T.o = k.split('_').map(v => v * L); this.G.add(T.G); this.estrena(T.G); this.cambio = true; } }
+  faena(ms) { const t0 = performance.now(); while (this.cola.length && performance.now() - t0 < ms) { const [k, c] = this.cola[0]; this.obra = this.obra || new Trozo(c, this.H); if (this.obra.paso()) continue; const T = this.obra; this.obra = null; this.cola.shift(); this.lejos.set(k, T); T.G.position.y = -.06; T.G.updateMatrixWorld(true); T.o = k.split('_').map(v => v * L); this.G.add(T.G); this.estrena(T.G); this.cambio = true;
+    if (this.H.hayD.has(k)) this.detalle(k).then(d => { const g = d.sup && suelosLejos(d.sup, k, (e, f) => this.H.altura(e, f), (e, f) => this.medida(e, f)); if (!g) return; T.sup = g; T.G.add(g); g.updateMatrixWorld(true); this.estrena(T.G); this.cambio = true; }).catch(() => { }); } }
   // detalle: metros con manzanas completas; lejos: metros con ciudad; ms: tiempo que puede gastar por fotograma
   paso(x, y, { detalle = 220, lejos = 4000, ms = 4, t = 0 } = {}) {
     const H = this.H, V = H.viva; TIME.value = t; this.nf++; if (!this.falta) return;
@@ -68,6 +74,8 @@ export class Avila {
     const S = []; for (let i = Math.floor((x - detalle) / C) * C; i <= x + detalle; i += C) for (let j = Math.floor((y - detalle) / C) * C; j <= y + detalle; j += C) { const c = this.celdas.get(i + '_' + j); if (c && !V.has(c) && this.lejos.has(Math.floor(i / L) + '_' + Math.floor(j / L))) { const d = dist([i, j], x, y, C); if (d < detalle) S.push([d, c]); } } S.sort((a, b) => a[0] - b[0]); this.faltan = S.length;
     const t0 = performance.now(); let hechas = 0; for (const [, c] of S) { if (hechas && performance.now() - t0 > ms) break; const g = this.celda(c); V.set(c, g); this.G.add(g); g.updateMatrixWorld(true); hechas++; this.cambio = true; this.faltan--; }
     const B = H.barrio, n0 = B.G && B.G.children.length; B.corto = detalle < 150; B.paso(x, y, this.nf % 6 === 0); if (B.G && B.G.children.length !== n0) { this.G.updateMatrixWorld(); this.estrena(B.G); this.version++; }
+    // los suelos de cerca y los de lejos no se pintan a la vez
+    const P = H.pie; if (P && this.nf % 3 === 0) { if (detalle > 150) { const n = P.G.children.length; P.paso(x, y); P.G.visible = !P.mal; if (P.G.children.length !== n || P.otros) { P.G.updateMatrixWorld(true); this.estrena(P.G); this.version++; } } else P.G.visible = false; for (const [k, T] of this.lejos) if (T.sup) T.sup.visible = !(P.G.visible && P.est.get(k)?.s); }
     if (this.cambio) { this.cambio = false; this.version++; const M = new Map(); for (const c of V.keys()) { const k = Math.floor(c.x / L) + '_' + Math.floor(c.y / L); (M.get(k) || M.set(k, new Set()).get(k)).add(c); } for (const [k, T] of this.lejos) { const s = M.get(k) || new Set(), h = [...s].map(c => c.x + ',' + c.y).sort().join(); if (T.hu !== h) { T.hu = h; T.sin(s); } } }
     if (this.nf % 10 === 0) for (const T of this.lejos.values()) T.G.visible = dist(T.o, x, y, L) < lejos;
   }
