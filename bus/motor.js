@@ -96,17 +96,22 @@ function barrido(N, f, t0, acc, egr, corte, tope) {
   return sal;
 }
 
+// `alza` (solo con «menos cuestas»): metros que se suben a pie, { acc: {parada}, egr: {parada}, tr(a, b) }. El autobús es el ascensor: cada metro que ahorra vale .3 min,
+// así que por no subir los 55 m del Rollo al Mercado Chico se espera hasta un cuarto de hora
+export const cuestan = m => m * .3;
 // Planificador completo. o = { f, modo:'salir'|'llegar', t, acc, egr, andar (metros directos), corte, maxBus }
 export function planifica(N, o) {
-  const { f, t, acc, egr } = o, corte = o.corte || (() => false), vistos = new Map(), n = o.maxBus || 4;
+  const { f, t, acc, egr } = o, corte = o.corte || (() => false), vistos = new Map(), n = o.maxBus || 4, z = o.alza, su = p => z ? p.sube : 0;
   const [a, b] = o.modo === 'llegar' ? [Math.max(0, t - 110), t] : [t, t + 75];
-  const mete = q => { const J = viste(N, f, q, corte); if (!J || (o.modo === 'llegar' && J.arr > t) || J.dep < a) return; const c = J.tramos.map(x => x.l + x.a + '-' + x.b + '@' + x.h0).join('|'); if (!vistos.has(c)) vistos.set(c, J); };
+  const mete = q => { const J = viste(N, f, q, corte); if (!J || (o.modo === 'llegar' && J.arr > t) || J.dep < a) return; if (z) J.sube = Math.round((z.acc[J.acc[0]] || 0) + (z.egr[J.egr[0]] || 0) + J.tr.reduce((s, c, i) => s + (c.m ? z.tr(J.tramos[i].b, J.tramos[i + 1].a) : 0), 0)); const c = J.tramos.map(x => x.l + x.a + '-' + x.b + '@' + x.h0).join('|'); if (!vistos.has(c)) vistos.set(c, J); };
   const cerca = [acc, egr].map(L => { const m = Math.min(...L.map(z => z[1])); return L.filter(z => z[1] <= Math.max(5, m + 1)); });
-  for (let x = a; x <= b; x += 2) { for (const q of barrido(N, f, x, acc, egr, corte, n)) mete(q); if (cerca[0].length < acc.length || cerca[1].length < egr.length) for (const q of barrido(N, f, x, cerca[0], cerca[1], corte, n)) mete(q); for (const q of barrido(N, f, x, acc, egr, corte, 1)) mete(q); }
+  // las paradas a las que se llega sin apenas subir, aunque no sean las que antes llegan
+  const llanas = z && [[acc, z.acc], [egr, z.egr]].map(([L, m]) => { const k = Math.min(...L.map(q => m[q[0]] ?? 0)); return L.filter(q => (m[q[0]] ?? 0) <= k + 6); });
+  for (let x = a; x <= b; x += 2) { if (z) for (const [p, r] of [[acc, llanas[1]], [llanas[0], egr], llanas]) for (const q of barrido(N, f, x, p, r, corte, 2)) mete(q); for (const q of barrido(N, f, x, acc, egr, corte, n)) mete(q); if (cerca[0].length < acc.length || cerca[1].length < egr.length) for (const q of barrido(N, f, x, cerca[0], cerca[1], corte, n)) mete(q); for (const q of barrido(N, f, x, acc, egr, corte, 1)) mete(q); }
   let J = [...vistos.values()];
   // fuera lo que otra opción mejora en todo
-  J = J.filter(p => !J.some(q => q !== p && q.dep >= p.dep && q.arr <= p.arr && q.buses <= p.buses && q.pie <= p.pie + 90 && (q.dep > p.dep || q.arr < p.arr || q.buses < p.buses || q.pie < p.pie - 90)));
-  const nota = p => (o.modo === 'llegar' ? t - p.dep : p.arr - t) + (p.arr - p.dep) * .25 + (p.buses - 1) * 3 + p.pie / PASO * .5 + (p.justo ? 3 : 0);
+  J = J.filter(p => !J.some(q => q !== p && q.dep >= p.dep && q.arr <= p.arr && q.buses <= p.buses && q.pie <= p.pie + 90 && su(q) <= su(p) + 4 && (q.dep > p.dep || q.arr < p.arr || q.buses < p.buses || q.pie < p.pie - 90 || su(q) < su(p) - 4)));
+  const nota = p => (o.modo === 'llegar' ? t - p.dep : p.arr - t) + (p.arr - p.dep) * .25 + (p.buses - 1) * 3 + p.pie / PASO * .5 + (p.justo ? 3 : 0) + cuestan(su(p));
   J.forEach(p => p.nota = nota(p)); J.sort((p, q) => p.nota - q.nota);
   const dir = J.filter(p => p.buses === 1).sort((p, q) => o.modo === 'llegar' ? q.dep - p.dep : p.arr - q.arr)[0];
   const pieMin = o.andar <= 5200 ? Math.ceil(o.andar / PASO) : null;
@@ -158,7 +163,7 @@ export function esperaMax(J, i, o) {
 export function planCita(N, o) {
   const cita = o.t, col = o.colchon ?? 10; let r = planifica(N, { ...o, modo: 'llegar', t: cita - col }); const F = J => { J.fia = fiabilidad(N, J, { ...o, cita }); return J; }; let L = r.op.map(F);
   const mas = planifica(N, { ...o, modo: 'llegar', t: cita - col - 22 }).op.map(F); const v = new Set(L.map(q => q.dep + '|' + q.arr)); for (const q of mas) if (!v.has(q.dep + '|' + q.arr)) L.push(q);
-  const seguro = q => q.fia.aTiempo >= .945; L.sort((a, b) => seguro(b) - seguro(a) || (seguro(a) ? b.dep - a.dep || a.nota - b.nota : b.fia.aTiempo - a.fia.aTiempo)); L.forEach(q => q.seguro = seguro(q)); return { op: L.slice(0, 7), pieMin: r.pieMin };
+  const seguro = q => q.fia.aTiempo >= .945; L.sort((a, b) => seguro(b) - seguro(a) || (seguro(a) ? b.dep - cuestan(b.sube || 0) - a.dep + cuestan(a.sube || 0) || a.nota - b.nota : b.fia.aTiempo - a.fia.aTiempo)); L.forEach(q => q.seguro = seguro(q)); return { op: L.slice(0, 7), pieMin: r.pieMin };
 }
 
 // Quita idas y vueltas cortas del trazado (paradas que caen fuera de la calzada) para dibujarlo limpio

@@ -1,6 +1,6 @@
 // Uso sin conexión. Lo genera publica.cjs; no se edita a mano.
-const BASE = 'transbordo-90f5f5e359', CIUDAD = 'transbordo-ciudad-0e7fbe30ed', AVISOS = 'transbordo-avisos';
-const LISTA = ["./","andar.js","app.js","bus3d.js","destinos.js","estilo.css","externos.json","flota.js","horario.js","icono3-180.png","icono3-192.png","julian-chat.js","julian.js","lib/overpass.woff2","lib/three/loaders/GLTFLoader.js","lib/three/three.module.js","lib/three/utils/BufferGeometryUtils.js","lugares.js","manifest.webmanifest","mapa.js","mapa.json","mapa3d.js","motor.js","portales.json","red.json","sonido.js","vivo.js","voyager.js"];
+const BASE = 'transbordo-c8e0e5ebd8', CIUDAD = 'transbordo-ciudad-0e7fbe30ed', AVISOS = 'transbordo-avisos';
+const LISTA = ["./","andar.js","app.js","bus3d.js","destinos.js","estilo.css","externos.json","flota.js","horario.js","icono3-180.png","icono3-192.png","julian-chat.js","julian.js","lib/overpass.woff2","lib/three/loaders/GLTFLoader.js","lib/three/three.module.js","lib/three/utils/BufferGeometryUtils.js","lugares.js","manifest.webmanifest","mapa.js","mapa.json","mapa3d.js","motor.js","plano.js","plano.svg","portales.json","red.json","sonido.js","vivo.js","voyager.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(BASE).then(c => c.addAll(LISTA.map(u => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('message', e => { if (e.data === 'ya') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(K => Promise.all(K.filter(k => k.startsWith('transbordo-') && ![BASE, CIUDAD, AVISOS].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
