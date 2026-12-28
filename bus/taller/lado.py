@@ -16,7 +16,7 @@ R, M = abre('red.json'), abre('mapa.json'); P = {p['id']: p for p in R['paradas'
 llano = lambda t: re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode()).strip()
 
 HITOS = [('San Vicente', -505, 110), ('la Catedral', -620, -130), ('El Grande', -450, -315), ('El Chico', -850, -35), ('el Lienzo Norte', -1370, 390), ('la estación de tren', 591, 10), ('la estación de autobuses', 640, 233),
-         ('el Hospital de Sonsoles', 1971, 973), ('Carrefour', 2478, 1395), ('Decathlon', 2287, 937), ('Santo Tomás', 120, -745), ('La Encarnación', -790, 650), ('El Recreo', -70, -20), ('el parque de San Antonio', 228, 142),
+         ('el Hospital de Sonsoles', 1971, 973), ('el Carrefour', 2478, 1395), ('el Decathlon', 2287, 937), ('Santo Tomás', 120, -745), ('La Encarnación', -790, 650), ('El Recreo', -70, -20), ('el parque de San Antonio', 228, 142),
          ('el Sánchez Granado', 270, 550), ('la Ciudad Deportiva', 250, -1100), ('el parque de los Patos', 851, -854), ('el parque de Las Hervencias', 1126, 313), ('el Conservatorio', 1532, 915), ('la plaza de toros', -1134, -1137),
          ('el estadio', -976, -1190), ('la Escuela de Policía', 3000, 1200), ('Santa Ana', 19, -174), ('el Hospital Provincial', -222, -786), ('San Nicolás', -1046, -577), ('la UCAV', -1230, 1080), ('el río Adaja', -1490, 60), ('los bomberos', 285, 1328)]
 # lo que se reconoce de un vistazo y no cambia cada año; ni bares ni tiendas pequeñas
@@ -39,18 +39,25 @@ def en(L, s):
     return L[-1]
 def grados(u, v): k = math.hypot(*u) * math.hypot(*v); return math.degrees(math.acos(max(-1, min(1, (u[0] * v[0] + u[1] * v[1]) / k)))) if k else 0
 
+CENTRO = [(-505, 110, 300), (-450, -315, 300), (19, -174, 160)]   # San Vicente, El Grande y Santa Ana: a cuánto tiene que pasar
 def hacia(o, u, S, sig, propio):
+    """[orden, distancia, nombre]. Como lo dice un abulense: primero el centro, luego el Carrefour y, si no, el sitio más cercano."""
     camino, ac = [], 0
     for s in S:
-        for a, b in zip(s, s[1:]): ac += math.dist(a, b); camino.append(b)
-        if ac > 2200: break
+        for a, b in zip(s, s[1:]): ac += math.dist(a, b); camino.append((b, ac))
+        if ac > 5000: break
+    def va(x, y, cerca, giro):
+        """¿Van los coches hacia allí? El sitio queda delante y el autobús pasa por él sin dar un rodeo."""
+        k = math.dist(o, (x, y)); return grados(u, (x - o[0], y - o[1])) <= giro and any(math.dist(q, (x, y)) < cerca and z < k * 1.7 + 100 for q, z in camino)
+    if min(math.dist(o, c[:2]) for c in CENTRO[:2]) > 250 and any(va(x, y, c, 50) for x, y, c in CENTRO[:2 if math.dist(o, (-480, -100)) < 680 else 3]): return 0, 0, 'el centro'  # Santa Ana, solo si se viene de fuera
+    if 200 < math.dist(o, (2478, 1395)) < 2600 and va(2478, 1395, 320, 50): return 1, 0, 'el Carrefour'
     C = []
     for n, x, y in HITOS:
-        v = (x - o[0], y - o[1]); k = math.hypot(*v); g = grados(u, v)
-        if 140 < k < 1500 and g <= 35 and min(math.dist(q, (x, y)) for q in camino) < 220 and llano(n).split(' ', 1)[-1] not in propio: C.append((k * (1 + g / 45), n))
-    if C: return min(C)[1]
+        k = math.dist(o, (x, y)); g = grados(u, (x - o[0], y - o[1]))
+        if 140 < k < 1500 and g <= 35 and va(x, y, 220, 35) and llano(n).split(' ', 1)[-1] not in propio: C.append((k * (1 + g / 45), n))
+    if C: return 2, *min(C)
     for p in sig:
-        if llano(p['n']) != propio: return p['n'] if grados(u, (p['x'] - o[0], p['y'] - o[1])) < 60 else None
+        if llano(p['n']) != propio: return (3, 0, 'la parada ' + p['n']) if grados(u, (p['x'] - o[0], p['y'] - o[1])) < 60 else None
 def alrededor(p, u):
     """Lo que se ve enfrente (a la izquierda del sentido) y detrás."""
     n = (-u[1], u[0]); z = alto(p['x'], p['y']); C = {1: [], -1: []}
@@ -73,13 +80,20 @@ def hace():
         for i, s in enumerate(r['st'][:-1]):
             o = S[i][0]; A = en(S[i - 1], max(0, largo(S[i - 1]) - 20)) if i else o; B = en(S[i], 20); a, b = (o[0] - A[0], o[1] - A[1]), (B[0] - o[0], B[1] - o[1])
             u = b if not i or grados(a, b) > 60 else (B[0] - A[0], B[1] - A[1]); k = math.hypot(*u); u = (u[0] / k, u[1] / k); p = P[s]
-            q = {'h': hacia(o, u, S[i:], [P[x] for x in r['st'][i + 1:]], llano(p['n'])), **alrededor(p, u)}; q.update(MANO.get(s, {})); q = {x: y for x, y in q.items() if y}
+            q = {'H': hacia(o, u, S[i:], [P[x] for x in r['st'][i + 1:]], llano(p['n'])), **alrededor(p, u)}; q.update(MANO.get(s, {})); q = {x: y for x, y in q.items() if y}
             if not q: continue
             G = F.setdefault(s, []); g = next((g for g in G if grados(g['u'], u) < 40), None)  # si salen hacia el mismo lado, se dice lo mismo
-            if g: g['r'].append(r['l'] + r['s'])
+            if g:
+                g['r'].append(r['l'] + r['s'])
+                if q.get('H') and (not g.get('H') or q['H'] < g['H']): g['H'] = q['H']
             else: G.append({'r': [r['l'] + r['s']], 'u': u, **q})
     for G in F.values():
-        for g in G: del g['u']
+        for g in G:
+            del g['u']; H = g.pop('H', None)
+            if H: g['h'] = H[2]
+        for g in G[:]:  # dos renglones iguales, en uno
+            q = next((q for q in G if q is not g and {**q, 'r': 0} == {**g, 'r': 0}), None)
+            if q and G.index(q) < G.index(g): q['r'] += g['r']; G.remove(g)
     return F
 if __name__ == '__main__':
     F = hace(); json.dump(F, open(os.path.join(AQUI, 'lado.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
