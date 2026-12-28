@@ -167,9 +167,13 @@ const reparte=por=>{
 /* ---------- Pantallas ---------- */
 let vista='ahora',voy=load('ocio-voy',null),busca='';
 if(voy&&Date.now()-voy.ts>2*DAY)voy=null;
-const img=(i,l,cl)=>{const f=Fotos.de(i.n);return `<img src="${f.src||Portada.de(i).src}" alt=""${cl?` class="${cl}"`:''}${f.falta?` data-foto="${esc(i.n)}"`:''}${f.pos?` style="object-position:${esc(f.pos)}"`:''}${l?' loading="lazy" decoding="async"':''}>`};
+/* Una carátula se ve entera sobre su propia imagen desenfocada; una foto o un dibujo llenan el hueco */
+const img=(i,l,cl)=>{
+  const f=Fotos.de(i.n),una=c=>`<img src="${f.src||Portada.de(i).src}" alt=""${c?` class="${c}"`:''}${f.falta?` data-foto="${esc(i.n)}"`:''}${f.pos?` style="object-position:${esc(f.pos)}"`:''}${l?' loading="lazy" decoding="async"':''}>`;
+  return f.tipo==='caratula'&&!cl?una('fon')+una('car'):una(cl);
+};
 const corto=n=>n.replace(/\s*\((CineCyL|eBiblio|de tu estantería|cómic|serie)\)/gi,'');
-const cv=(i,sub,em,cl)=>`<button class="cv ${cl||''}" data-ver="${esc(i.id)}">${img(i,1)}${em?`<em>${em}</em>`:''}<span><i class="tt">${esc(corto(i.n))}</i>${esc(sub)}</span></button>`;
+const cv=(i,sub,em,cl)=>`<button class="cv ${cl||''}" data-ver="${esc(i.id)}"><div class="im">${img(i,1)}${em?`<em>${em}</em>`:''}</div><span><i class="tt">${esc(corto(i.n))}</i>${esc(sub)}</span></button>`;
 const minutos=du=>{const h=du.match(/(\d+)(?:[–-]\d+)? h(?: (\d+))?/),m=du.match(/(\d+)(?:[–-]\d+)? min/);return h?h[1]*60+(+h[2]||0):m?+m[1]:0};
 const hoy=ts=>{const a=new Date(ts);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return Math.round((b-a)/DAY)};
 const dia=ts=>{const d=hoy(ts);return d<=0?'Hoy':d===1?'Ayer':new Date(ts).toLocaleDateString('es-ES',{day:'numeric',month:'short'})};

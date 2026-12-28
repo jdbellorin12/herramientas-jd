@@ -57,12 +57,12 @@ const Datos=(()=>{
   return {get llave(){return llave},lista,guardaLlave,prueba:k=>pide('carta.md',{},k),lee,foto,pon,apunta};
 })();
 
-/* Carátulas reales: img/indice.json = {"nombre en carta.md":{"f":"archivo.jpg","pos":"50% 30%"}}.
+/* Carátulas reales: img/indice.json = {"nombre en carta.md":{"f":"archivo.jpg","tipo":"caratula" o "foto","pos":"50% 30%"}}.
    Se bajan al verlas y se quedan en el aparato. Donde no hay, se ve el dibujo de escenas.js. */
 const Fotos=(()=>{
   const K='ocio-fotos',listas={},pidiendo={};let ind={};
   try{ind=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
-  const de=n=>{const x=Object.hasOwn(ind,n)?ind[n]:null;if(!x)return {};const src=listas[x.f];return {src,falta:!src,pos:src&&x.pos}};
+  const de=n=>{const x=Object.hasOwn(ind,n)?ind[n]:null;if(!x)return {};const src=listas[x.f];return {src,falta:!src,pos:src&&x.pos,tipo:x.tipo}};
   const trae=f=>pidiendo[f]=pidiendo[f]||(async()=>{
     const c='caches' in window?await caches.open(K).catch(()=>null):null,u='./foto/'+encodeURIComponent(f);
     let b=await(await c?.match(u))?.blob();
