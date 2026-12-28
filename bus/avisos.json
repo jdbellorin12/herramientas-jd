@@ -1,5 +1,5 @@
 {
- "revisado": "2026-12-27T06:53",
+ "revisado": "2026-12-28T06:53",
  "avisos": [
   {"id": "carrera-pavo-2026-12-31", "tipo": "evento", "titulo": "XL Carrera Popular del Pavo", "texto": "A las 10:00, con salida y llegada en la avenida de la Inmaculada y circuito por la zona norte. Puede haber cortes y retrasos, pero no hemos encontrado qué líneas o paradas se ven afectadas.", "desde": "2026-12-31", "hasta": "2026-12-31", "lineas": [], "sinServicio": [], "suspendidas": [], "fuente": "Avilared", "url": "https://avilared.com/art/95794/programa-de-las-fiestas-de-navidad-2026-en-avila"},
   {"id": "tardeo-2026-12-31", "tipo": "evento", "titulo": "Música y tardeo de Nochevieja en el centro", "texto": "Música desde las 13:30 en la plaza de Italia, San Segundo, el Mercado Chico y la plaza de Abastos, y tardeo en San Segundo de 16:30 a 20:30. Puede haber cortes o retrasos, pero no hemos encontrado qué líneas o paradas se ven afectadas.", "desde": "2026-12-31", "hasta": "2026-12-31", "horas": "13:30-20:30", "lineas": [], "sinServicio": [], "suspendidas": [], "fuente": "Avilared", "url": "https://avilared.com/art/95794/programa-de-las-fiestas-de-navidad-2026-en-avila"},
