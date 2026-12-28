@@ -15,17 +15,23 @@ abre = lambda f: json.load(open(os.path.join(AQUI, f)))
 R, M = abre('red.json'), abre('mapa.json'); P = {p['id']: p for p in R['paradas']}
 llano = lambda t: re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode()).strip()
 
+# [cómo se dice, x, y, a cuánto tiene que pasar el autobús (220 m si no se dice)]. Los de la segunda tanda los ha repasado Jesús (28/12/2026)
 HITOS = [('San Vicente', -505, 110), ('la Catedral', -620, -130), ('El Grande', -450, -315), ('El Chico', -850, -35), ('el Lienzo Norte', -1370, 390), ('la estación de tren', 591, 10), ('la estación de autobuses', 640, 233),
-         ('el Hospital de Sonsoles', 1971, 973), ('el Carrefour', 2478, 1395), ('el Decathlon', 2287, 937), ('Santo Tomás', 120, -745), ('La Encarnación', -790, 650), ('El Recreo', -70, -20), ('el parque de San Antonio', 228, 142),
-         ('el Sánchez Granado', 270, 550), ('la Ciudad Deportiva', 250, -1100), ('el parque de los Patos', 851, -854), ('el parque de Las Hervencias', 1126, 313), ('el Conservatorio', 1532, 915), ('la plaza de toros', -1134, -1137),
-         ('el estadio', -976, -1190), ('la Escuela de Policía', 3000, 1200), ('Santa Ana', 19, -174), ('el Hospital Provincial', -222, -786), ('San Nicolás', -1046, -577), ('la UCAV', -1230, 1080), ('el río Adaja', -1490, 60), ('los bomberos', 285, 1328)]
+         ('el Hospital de Sonsoles', 1971, 973), ('el Decathlon', 2287, 937), ('Santo Tomás', 120, -745), ('La Encarnación', -790, 650), ('El Recreo', -70, -20), ('el parque de San Antonio', 228, 142),
+         ('el Sánchez Granado', 270, 550), ('la Ciudad Deportiva', 250, -1100), ('Los Patos', 851, -854), ('el parque de Las Hervencias', 1126, 313), ('el Conservatorio', 1532, 915), ('la plaza de toros', -1134, -1137),
+         ('el estadio', -976, -1190), ('la Escuela de Policía', 2720, 1240, 260), ('Santa Ana', 19, -174), ('el Hospital Provincial', -222, -720), ('San Nicolás', -1046, -577), ('la UCAV', -1230, 1080), ('los bomberos', 285, 1328),
+         ('El Soto', -1450, -1650, 600), ('La Toledana', -450, -885, 260), ('el Rollo', -781, -678), ('el puente', -1500, 30), ('Los Cuatro Postes', -1779, 324, 450), ('el cementerio', 60, 1720, 260), ('el polígono', 572, 928, 420),
+         ('la rotonda de la Bandera', 900, 315), ('la Politécnica', 942, -701), ('la antigua estación de autobuses', 32, 95),
+         ('el Mercadona de San Nicolás', -1168, -527), ('el Mercadona de Los Patos', 1026, -856), ('el Mercadona de Las Hervencias', 921, 547, 260)]
+# los dos súper que todo el mundo usa para orientarse: uno al este y otro al sur
+SUPER = [('el Carrefour', 2478, 1395, 2600), ('el Alcampo', -808, -1481, 1800)]
 # lo que se reconoce de un vistazo y no cambia cada año; ni bares ni tiendas pequeñas
 SE_VE = {'supermarket', 'pharmacy', 'bank', 'school', 'hospital', 'clinic', 'fuel', 'place_of_worship', 'park', 'garden', 'hotel', 'theatre', 'library', 'police', 'fire_station', 'government', 'university', 'bus_station', 'station', 'sports_centre', 'college', 'stadium', 'social_facility'}
 # cómo se llama en la calle; None, no se usa
 NOMBRE = {'Farmacia': 'farmacia', 'Farmacia María Virtudes López': 'farmacia', 'Centro de Salud Ávila Estación': 'centro de salud', 'Centro de Salud Ávila Sur-Oeste': 'centro de salud', 'Iglesia del Inmaculado Corazón de María': 'iglesia', 'Iglesia de San Nicolás': 'iglesia', 'Comandancia de la Guardia Civil de Ávila': 'Guardia Civil', 'Colegio Milagroa-Las Nieves': 'colegio',
-          'Convento de la Encarnación': 'La Encarnación', 'Jefatura de Policía Local Ávila': 'Policía Local', 'Dia': 'supermercado Dia', 'Jardín de San Vicente': 'jardín', 'Plaza de Santa Ana': 'jardín de la plaza'}
+          'Convento de la Encarnación': 'La Encarnación', 'Jefatura de Policía Local Ávila': 'Policía Local', 'Dia': 'supermercado Dia', 'Mercadona de San Nicolás': 'Mercadona', 'Mercadona de Los Patos': 'Mercadona', 'Mercadona de Las Hervencias': 'Mercadona', 'Jardín de San Vicente': 'jardín', 'Plaza de Santa Ana': 'jardín de la plaza'}
 # por parada, lo que se pone a mano. Plaza de Salamanca: la Repsol queda muy abajo y no se ve (Jesús, 28/12/2026)
-MANO = {'49': {'e': 'jardín de la plaza', 'd': ''}, '76': {'d': 'jardín de la plaza', 'e': ''}}
+MANO = {'71': {'H': (2, 0, 'el cementerio')}, '49': {'e': 'jardín de la plaza', 'd': ''}, '76': {'d': 'jardín de la plaza', 'e': ''}}
 
 NUDO = [(M['n'][i] / 10, M['n'][i + 1] / 10) for i in range(0, len(M['n']), 2)]
 def alto(x, y): return M['h'][min(range(len(NUDO)), key=lambda i: (NUDO[i][0] - x) ** 2 + (NUDO[i][1] - y) ** 2)] / 10
@@ -41,7 +47,7 @@ def grados(u, v): k = math.hypot(*u) * math.hypot(*v); return math.degrees(math.
 
 CENTRO = [(-505, 110, 300), (-450, -315, 300), (19, -174, 160)]   # San Vicente, El Grande y Santa Ana: a cuánto tiene que pasar
 def hacia(o, u, S, sig, propio):
-    """[orden, distancia, nombre]. Como lo dice un abulense: primero el centro, luego el Carrefour y, si no, el sitio más cercano."""
+    """[orden, distancia, nombre]. Como lo dice un abulense: primero el centro, luego el Carrefour o el Alcampo y, si no, el sitio más cercano."""
     camino, ac = [], 0
     for s in S:
         for a, b in zip(s, s[1:]): ac += math.dist(a, b); camino.append((b, ac))
@@ -50,12 +56,14 @@ def hacia(o, u, S, sig, propio):
         """¿Van los coches hacia allí? El sitio queda delante y el autobús pasa por él sin dar un rodeo."""
         k = math.dist(o, (x, y)); return grados(u, (x - o[0], y - o[1])) <= giro and any(math.dist(q, (x, y)) < cerca and z < k * 1.7 + 100 for q, z in camino)
     if min(math.dist(o, c[:2]) for c in CENTRO[:2]) > 250 and any(va(x, y, c, 50) for x, y, c in CENTRO[:2 if math.dist(o, (-480, -100)) < 680 else 3]): return 0, 0, 'el centro'  # Santa Ana, solo si se viene de fuera
-    if 200 < math.dist(o, (2478, 1395)) < 2600 and va(2478, 1395, 320, 50): return 1, 0, 'el Carrefour'
-    C = []
-    for n, x, y in HITOS:
-        k = math.dist(o, (x, y)); g = grados(u, (x - o[0], y - o[1]))
-        if 140 < k < 1500 and g <= 35 and va(x, y, 220, 35) and llano(n).split(' ', 1)[-1] not in propio: C.append((k * (1 + g / 45), n))
-    if C: return 2, *min(C)
+    for n, x, y, tope in SUPER:
+        if 200 < math.dist(o, (x, y)) < tope and va(x, y, 320, 50): return 1, 0, n
+    for giro in (35, 50):  # si nada queda bien delante, vale algo más de lado
+        C = []
+        for n, x, y, *c in HITOS:
+            k = math.dist(o, (x, y)); g = grados(u, (x - o[0], y - o[1]))
+            if 140 < k < (800 if 'Mercadona' in n else 1500) and g <= giro and va(x, y, *c or [220], giro) and llano(n).split(' ', 1)[-1] not in propio: C.append((k * (1 + g / 45), n))
+        if C: return 2, *min(C)
     for p in sig:
         if llano(p['n']) != propio: return (3, 0, 'la parada ' + p['n']) if grados(u, (p['x'] - o[0], p['y'] - o[1])) < 60 else None
 def alrededor(p, u):

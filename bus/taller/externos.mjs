@@ -21,13 +21,15 @@ const TIPO = [
   [/police/, 'police'], [/fire_dep/, 'fire_station'], [/town_hall|government|civic|public_service|employment/, 'government'], [/social|community|non_profit|charity|association|organization/, 'association'], [/^shopping|store|shop/, 'variety_store']];
 // «servicios/seguros/seguro de coche»: manda lo más concreto que se reconozca, de derecha a izquierda; lo no deseado, en cualquier nivel
 const tipo = c => { if (!c || TIPO[0][0].test(c)) return null; for (const p of c.split('/').reverse()) { const r = TIPO.slice(1).find(([e]) => e.test(p)); if (r) return r[1]; } return null; };
+// cerrados que Overture todavía da por abiertos. Mercadona se mudó de aquí a Jorge Ruiz de Santayana (avilared.com)
+const CERRADOS = [['Mercadona', 'Juan Carlos I, 29']];
 // palabras que no distinguen un sitio de otro
 const RELLENO = new Set('avila en el la los las de del y e s l sl sa sll slu cb and calle tu bar cafe restaurante hotel farmacia supermercado cafeteria clinica centro tienda peluqueria taller talleres banco'.split(' '));
 const propias = n => { const w = palabras(n).filter(w => !RELLENO.has(w)); return w.length ? w : palabras(n); };
 const mismo = (a, b) => { const [c, l] = a.length <= b.length ? [a, b] : [b, a]; return c.every(w => l.includes(w)) || c.join('') === l.join(''); };
 const ya = M.sitios.map(([n, x, y, k]) => ({ w: propias(n), x, y, k })), S = [], cuenta = { cerrados: 0, dudosos: 0, sinTipo: 0, repetidos: 0, enPortal: 0 };
 for (const s of [...L].sort((a, b) => b.f - a.f)) {
-  if (s.cerrado) { cuenta.cerrados++; continue; }
+  if (s.cerrado || CERRADOS.some(([n, d]) => s.n === n && s.d.includes(d))) { cuenta.cerrados++; continue; }
   const k = tipo(s.c); if (!k) { cuenta.sinTipo++; continue; }
   const n = s.n.replace(/\s+/g, ' ').trim().slice(0, 60), w = propias(n);
   // Solo del registro de empresas y sin más pruebas: puede ser la casa de alguien (los gimnasios no: ahí entra gente). Los profesionales con nombre de persona, tampoco
