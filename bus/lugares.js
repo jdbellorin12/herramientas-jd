@@ -68,6 +68,9 @@ const VIAS = new Set(['calle', 'avenida', 'plaza', 'paseo', 'travesia', 'bajada'
 // Los portales de verdad de cada calle. Un número que no está no se calcula: se dice y se enseñan los más cercanos
 export class Portales {
   constructor(D) { this.L = Object.entries(D).map(([n, s]) => { const v = s.split(' '), N = new Map(); for (let i = 0; i < v.length; i += 3) N.set(v[i], [+v[i + 1], +v[i + 2]]); return { n, w: palabras(n), N }; }); }
+  // «Calle Bélgica 42» → { e: esa calle, num: '42' }; `nombre` escribe así lo que se haya tecleado, si la calle está clara
+  parte(n) { const i = n.lastIndexOf(' '), e = this.L.find(e => e.n === n.slice(0, i)); return e ? { e, num: n.slice(i + 1).toLowerCase() } : null; }
+  nombre(q) { const d = direccion(q), C = d && this.calles(d.calle); return C?.length && C.justa ? `${C[0].n} ${(d.num + d.letra).toUpperCase()}` : ''; }
   // calles que casan con todas las palabras: enteras; si no hay, a medio escribir; si no, con erratas
   calles(q) {
     const U = utiles(q), tipo = e => U.filter(w => VIAS.has(w) && !e.w.includes(w)).length, da = f => this.L.filter(e => { const R = U.filter(w => !VIAS.has(w) || e.w.includes(w)); return R.some(w => !VIAS.has(w)) && R.every(w => e.w.some(z => f(w, z))); });

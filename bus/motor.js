@@ -1,6 +1,7 @@
 // Motor de rutas: andar por las calles reales + autobuses con transbordos (hasta 4 autobuses).
 export const PASO = 75; // metros por minuto andando
 export const RODEO = [15, 200, .15]; // para ir por unas escaleras mecánicas se admite andar 15 m más por cada metro que suben, sin pasar de 200 m ni del 15 %
+export const SUAVE = 12; // con «menos cuestas», metros de más que se admiten por cada metro que se deja de subir a pie
 class Monton { constructor() { this.a = []; } get n() { return this.a.length; } mete(p, v) { const a = this.a; let i = a.length; a.push([p, v]); while (i) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; } } saca() { const a = this.a, r = a[0], u = a.pop(); if (a.length) { a[0] = u; let i = 0; for (;;) { let k = i; const l = 2 * i + 1; if (l < a.length && a[l][0] < a[k][0]) k = l; if (l + 1 < a.length && a[l + 1][0] < a[k][0]) k = l + 1; if (k === i) break; [a[i], a[k]] = [a[k], a[i]]; i = k; } } return r; } }
 
 export class Pie {
@@ -25,22 +26,25 @@ export class Pie {
   cuesta(t, l, s) { return Math.max(0, s * (this.h(t.b) - this.h(t.a))) * l / t.l; }
   // Lo más corto desde un punto o, con `alReves`, desde cualquier sitio hasta él. D: metros; S: metros que se suben a pie; U: los que suben las mecánicas.
   // Cada nudo sale dos veces: i, sin escaleras mecánicas, e i + n, habiendo pasado por alguna. Entre los dos decide `punta`.
-  desde(x, y, tope, alReves = false) {
-    const e = this.engancha(x, y), D = new Map(), S = new Map(), U = new Map(), de = new Map(), por = new Map(), R = { D, S, U, de, por, e, x, y, alReves }; if (!e) return R; const M = new Monton(), hecho = new Set(), n = this.X.length, v = alReves ? -1 : 1, mec = alReves ? this.mecDe : this.mecA;
-    const mete = (i, l, s, p, m) => { if (l <= tope && !(D.get(i) <= l)) { D.set(i, l); S.set(i, s); U.set(i, (U.get(p) || 0) + (m ? m.sube : 0)); de.set(i, p); por.set(i, m); M.mete(l, i); } };
+  // `suave`: cuánto pesa cada metro de subida al elegir. Con 0 sale lo más corto. C: lo que se compara (metros y subida juntos).
+  desde(x, y, tope, alReves = false, suave = this.suave || 0) {
+    const e = this.engancha(x, y), D = new Map(), S = new Map(), U = new Map(), C = new Map(), de = new Map(), por = new Map(), R = { D, S, U, C, de, por, e, x, y, alReves, suave }; if (!e) return R; const M = new Monton(), hecho = new Set(), n = this.X.length, v = alReves ? -1 : 1, mec = alReves ? this.mecDe : this.mecA;
+    const mete = (i, l, s, p, m) => { const c = l + suave * s; if (l <= tope && !(C.get(i) <= c)) { C.set(i, c); D.set(i, l); S.set(i, s); U.set(i, (U.get(p) || 0) + (m ? m.sube : 0)); de.set(i, p); por.set(i, m); M.mete(c, i); } };
     mete(e.t.a, e.d + e.s, this.cuesta(e.t, e.s, -v), null); mete(e.t.b, e.d + e.t.l - e.s, this.cuesta(e.t, e.t.l - e.s, v), null);
-    while (M.n) { const [c, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); const s0 = S.get(i), z = i % n, k = i - z; for (const [j, l, d] of this.ady[z]) mete(j + k, c + l, s0 + Math.max(0, v * d), i); const q = mec.get(z); if (q && this.usa.has(q.e.id)) mete(q.j + n, c + q.e.l, s0, i, q.e); }
+    while (M.n) { const [, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); const c = D.get(i), s0 = S.get(i), z = i % n, k = i - z; for (const [j, l, d] of this.ady[z]) mete(j + k, c + l, s0 + Math.max(0, v * d), i); const q = mec.get(z); if (q && this.usa.has(q.e.id)) mete(q.j + n, c + q.e.l, s0, i, q.e); }
     return R;
   }
   // por qué punta del tramo se llega mejor a p: { i: nudo, m: metros, s: subida a pie }
   punta(R, g) {
-    const v = R.alReves ? -1 : 1, n = this.X.length, una = k => [[g.t.a, g.s, v], [g.t.b, g.t.l - g.s, -v]].map(([i, l, w]) => ({ i: i + k, m: (R.D.get(i + k) ?? Infinity) + l, s: (R.S.get(i + k) ?? 0) + this.cuesta(g.t, l, w) })).sort((a, b) => a.m - b.m)[0];
-    const pie = una(0), mec = una(n); if (pie.m === Infinity) return { i: null, m: Infinity, s: 0 };
+    const v = R.alReves ? -1 : 1, n = this.X.length, una = k => [[g.t.a, g.s, v], [g.t.b, g.t.l - g.s, -v]].map(([i, l, w]) => ({ i: i + k, m: (R.D.get(i + k) ?? Infinity) + l, s: (R.S.get(i + k) ?? 0) + this.cuesta(g.t, l, w) })).sort((a, b) => a.m + R.suave * a.s - b.m - R.suave * b.s)[0];
+    const pie = una(0), mec = una(n); if (pie.m === Infinity) return { i: null, m: Infinity, s: 0 }; if (R.suave && mec.m + R.suave * mec.s < pie.m + R.suave * pie.s) return mec;
     // las mecánicas, si el rodeo es pequeño y se sube menos a pie. Si el viaje entero es cuesta arriba tienen prioridad: basta con no subir 3 m más
     // (criterio de Jesús, 28/12/2026: de la calle Burgos al Mercado Chico, el rodeo por las del Centro de Visitantes compensa)
     const sube = v * (this.h(g.t.a) - this.h(R.e.t.a)) > 0; return mec.m - pie.m <= Math.min(R.U.get(mec.i) * RODEO[0], RODEO[1], pie.m * RODEO[2]) && mec.s < pie.s + (sube ? 3 : -1) ? mec : pie;
   }
   hasta(R, p) { const g = p.g === undefined ? (p.g = this.engancha(p.x, p.y)) : p.g; if (!g || !R.e) return Infinity; if (g.t === R.e.t) return g.d + R.e.d + Math.abs(g.s - R.e.s); return g.d + this.punta(R, g).m; }
+  // metros que se suben a pie en ese camino
+  subida(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return 0; if (g.t === R.e.t) return this.cuesta(g.t, Math.abs(g.s - R.e.s), (R.alReves ? -1 : 1) * Math.sign(g.s - R.e.s)); return this.punta(R, g).s; }
   // de R a p, siempre en ese orden (si R es «al revés», se anda en el contrario)
   camino(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return [[R.x, R.y], [p.x, p.y]]; const F = [[p.x, p.y], [g.x, g.y]]; if (g.t !== R.e.t) { let i = this.punta(R, g).i; while (i != null) { const z = i % this.X.length; F.push([this.X[z], this.Y[z]]); const m = R.por.get(i); if (m) { const V = m.v.slice(1, -1); for (const k of R.alReves ? V : V.reverse()) F.push([this.X[k], this.Y[k]]); } i = R.de.get(i); } } F.push([R.e.x, R.e.y], [R.x, R.y]); return F.reverse(); }
   // escaleras mecánicas por las que pasa ese camino
