@@ -104,7 +104,7 @@ const sync=async()=>{
     setSync('ok','Tus datos están al día.');Uso.ev('icloud',{ok:true});
     /* La propuesta que ya está mirando no cambia bajo sus ojos, salvo en la primera carga */
     if(!trio.length||primera||trio.some(x=>!byId(x.id)))reparte('datos');
-    pinta();
+    pinta();abreIdea(true);
   }catch(err){const [s,m,b]=explain(err);setSync(s,m,b);derive();pinta();Uso.ev('icloud',{ok:false,codigo:(err&&err.code)||'error'})}
   finally{busy=false;if(outbox.length&&nube.s==='ok')sync()}
 };
@@ -126,7 +126,7 @@ const guardaLlave=async()=>{
 };
 const conectaUso=()=>Uso.conecta((id,v)=>Datos.pon('uso/'+id+'.json',JSON.stringify(v),'Uso'));
 const arranca=async()=>{
-  if(baseItems.length)reparte('abrir');pinta();
+  if(baseItems.length)reparte('abrir');pinta();abreIdea(false);
   await Datos.lista;
   if(Datos.llave)conectaUso();
   sync();
@@ -291,11 +291,19 @@ document.addEventListener('submit',e=>{
   const c=$('fC').value,desc=$('fD').value.replace(/[;=·]/g,',').replace(/\s+/g,' ').trim();record('anadir',n,'mio-'+Date.now(),`seccion=${c}; tiempo=${$('fT').value}; energia=${$('fE').value}; donde=${$('fW').value}`+(desc?`; desc=${desc}`:''));
   $('fN').value=$('fD').value='';document.activeElement.blur();pintaCarta();$('s-'+c)?.scrollIntoView();
 });
+/* …/ocio/#idea=NOMBRE (el de carta.md) abre su ficha: lo usa el widget. Si no está ni tras leer los datos, se queda en Ahora */
+const abreIdea=ultima=>{
+  if(!location.hash.startsWith('#idea='))return;
+  let n='';try{n=decodeURIComponent(location.hash.slice(6))}catch(e){}
+  const i=all().find(x=>x.n===n);if(!i&&!ultima)return;
+  ir('ahora');if(i){Uso.ev('idea',{id:i.id});ver(i.id)}
+};
+
 /* ---------- Arranque ---------- */
 const cache=load('ocio-cache',null);
 if(cache&&cache.carta)applyData(cache.carta,cache.estanteria||'',cache.registro||'');
 const h0=location.hash.slice(1);if(['carta','diario'].includes(h0))vista=h0;
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['ahora','carta','diario'].includes(h)&&h!==vista)ir(h)});
+addEventListener('hashchange',()=>{abreIdea(!!lastSync);const h=location.hash.slice(1);if(['ahora','carta','diario'].includes(h)&&h!==vista)ir(h)});
 Uso.ev('filtros',{f:{...F}});
 arranca();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

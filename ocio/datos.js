@@ -58,23 +58,26 @@ const Datos=(()=>{
 })();
 
 /* Carátulas reales: img/indice.json = {"nombre en carta.md":{"f":"archivo.jpg","tipo":"caratula" o "foto","pos":"50% 30%"}}.
+   Con «url» en vez de «f», la imagen se pide a esa web (solo las de img-src en index.html) y no se guarda.
    Se bajan al verlas y se quedan en el aparato. Donde no hay, se ve el dibujo de escenas.js. */
 const Fotos=(()=>{
   const K='ocio-fotos',listas={},pidiendo={};let ind={};
   try{ind=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
-  const de=n=>{const x=Object.hasOwn(ind,n)?ind[n]:null;if(!x)return {};const src=listas[x.f];return {src,falta:!src,pos:src&&x.pos,tipo:x.tipo}};
+  const de=n=>{const x=Object.hasOwn(ind,n)?ind[n]:null;if(!x)return {};const src=listas[x.f||x.url];return {src,falta:!src,pos:src&&x.pos,tipo:x.tipo}};
   const trae=f=>pidiendo[f]=pidiendo[f]||(async()=>{
     const c='caches' in window?await caches.open(K).catch(()=>null):null,u='./foto/'+encodeURIComponent(f);
     let b=await(await c?.match(u))?.blob();
     if(!b){b=await Datos.foto(f);await c?.put(u,new Response(b)).catch(()=>{})}
     return listas[f]=URL.createObjectURL(b);
   })().catch(e=>{delete pidiendo[f];throw e});
+  /* Si falla, el dibujo sigue puesto */
+  const deFuera=u=>pidiendo[u]=pidiendo[u]||new Promise((bien,mal)=>{const m=new Image();m.onload=()=>bien(listas[u]=u);m.onerror=()=>{delete pidiendo[u];mal()};m.src=u});
   const pone=async el=>{const x=ind[el.dataset.foto];if(!x)return;
-    try{const src=await trae(x.f);el.src=src;if(x.pos)el.style.objectPosition=x.pos;el.removeAttribute('data-foto')}catch(e){}};
+    try{const src=await(x.f?trae(x.f):deFuera(x.url));el.src=src;if(x.pos)el.style.objectPosition=x.pos;el.removeAttribute('data-foto')}catch(e){}};
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);pone(e.target)}}),{rootMargin:'300px'});
   new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;
     if(n.matches('img[data-foto]'))io.observe(n);n.querySelectorAll('img[data-foto]').forEach(x=>io.observe(x))}))).observe(document.body,{childList:true,subtree:true});
   const indice=()=>Datos.lee('img/indice.json').then(r=>{if(r.texto===JSON.stringify(ind))return;const antes=JSON.stringify(ind);ind=JSON.parse(r.texto);
-    if(JSON.stringify(ind)===antes)return;try{localStorage.setItem(K,JSON.stringify(ind))}catch(e){}pinta()}).catch(()=>{});
+    if(JSON.stringify(ind)===antes)return;try{localStorage.setItem(K,JSON.stringify(ind))}catch(e){}pinta();if(abierta)ver(abierta)}).catch(()=>{});
   return {de,indice};
 })();
