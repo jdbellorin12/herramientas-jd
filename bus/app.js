@@ -305,6 +305,9 @@ function pinta() {
 }
 const ve = (v, enf = true) => { vista = v; pinta(); act.pinta(); if (!enf) return; if (v?.l) { const Q = N.rutas.filter(r => r.l === v.l), X = N.linea[v.l].sh; act.encaja(Q.length ? Q.flatMap(r => r.st.map(s => [N.p[s].x, N.p[s].y])) : X.flatMap(s => { const o = []; for (let i = 0; i < s.length; i += 2) o.push([s[i] / 10, s[i + 1] / 10]); return o; })); } else if (v?.p) { const p = N.p[v.p]; m3 && act === m3 ? (q => m3.mira(q.cx ?? q.x, q.cy ?? q.y, q.a, 74, .46))(m3.ppi[p.id]) : mapa.va({ x: p.x, y: -p.y, z: .8 }); refresca(); } };
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.t = b.dataset.t; vista = S.t === 'ir' && marcha ? 'marcha' : null; if (S.t !== 'ir') sel = null; salva(); pinta(); if (S.t === 'ir') encuadra(); else act.pinta(); if (S.t === 'julian' || S.t === 'plano') return alto('todo'); if (S.t === 'lineas') act.encaja(N.paradas.filter(p => p.y > -3000).map(p => [p.x, p.y])); if (alto.v === 'bajo') alto('medio'); });
+// apartado oculto: dejar pulsado «Líneas» abre el mapa de autocares interurbanos
+const autocares = () => import('./autocares.js').then(m => m.abre({ ahora, tipoDia })).catch(e => { console.warn(e); di('No se ha podido abrir'); });
+{ const b = document.querySelector('#tabs [data-t=lineas]'), ir = b.onclick; let t = 0, ab = false; b.onpointerdown = () => { ab = false; clearTimeout(t); t = setTimeout(() => { ab = true; autocares(); }, 600); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(t); b.oncontextmenu = e => e.preventDefault(); b.onclick = e => { if (ab) { ab = false; return; } ir.call(b, e); }; }
 // un solo camino para volver: lo usan las flechas de la app y el gesto de deslizar desde el borde
 const hondo = () => !$('busca').hidden || (vista && vista !== 'marcha') || (vista !== 'marcha' && (sel || S.hasta)) || S.t !== 'ir';
 function pasa() { try { if (hondo() && !history.state?.d) history.pushState({ d: 1 }, ''); } catch {} }
