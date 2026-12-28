@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Avila } from './avila/avila.js';
 import { limpia } from './motor.js';
+import { tinta as sobre } from './mapa.js';
 import { creaBus } from './bus3d.js';
 import { modeloDe } from './flota.js';
 import { Motor } from './sonido.js';
@@ -95,6 +96,6 @@ export class Mapa3D {
     E.sort((a, b) => b[3] - a[3] || b[1] - a[1]); const pu = []; g.textAlign = 'center'; for (const [x, y, n, f, k] of E) { g.font = (f ? '800 15px' : '700 13px') + ' Overpass,"Segoe UI",sans-serif'; const w = g.measureText(n).width; if (pu.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 + 8 && Math.abs(q[1] - y) < 19)) continue; pu.push([x, y, w]); g.lineWidth = 5; g.strokeStyle = halo; g.strokeText(n, x, y - 9); g.fillStyle = k ? '#d01515' : tinta; g.fillText(n, x, y - 9); }
     for (const p of c.pines) { const s = this.aPx(p.x, p.y); if (!s) continue; const [x, y] = s; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4, y - 10, x - 13, y - 14, x - 13, y - 25); g.arc(x, y - 25, 13, PI, 0); g.bezierCurveTo(x + 13, y - 14, x + 4, y - 10, x, y); g.fillStyle = tinta; g.fill(); g.lineWidth = 2; g.strokeStyle = no ? '#14161a' : '#fff'; g.stroke(); g.beginPath(); g.arc(x, y - 25, 5, 0, 7); g.fillStyle = no ? '#14161a' : '#fff'; g.fill(); }
     if (c.yo) { const s = this.aPx(c.yo.x, c.yo.y); if (s) { g.beginPath(); g.arc(...s, 9, 0, 7); g.fillStyle = '#0a6cff'; g.fill(); g.lineWidth = 3.5; g.strokeStyle = '#fff'; g.stroke(); } }
-    if (v.d > 700) for (const [, b] of this.buses) { const u = b.userData, s = this.aPx(u.x, u.y, this.altura(u.x, u.y) + 5 * Math.max(1, v.d / 300)); if (!s) continue; g.font = '800 14px Overpass,Arial'; g.beginPath(); g.roundRect(s[0] - 14, s[1] - 24, 28, 22, 6); g.fillStyle = this.N.linea[u.l]?.col || '#444'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.fillText(u.l, s[0], s[1] - 12); }
+    if (v.d > 700) for (const [, b] of this.buses) { const u = b.userData, s = this.aPx(u.x, u.y, this.altura(u.x, u.y) + 5 * Math.max(1, v.d / 300)); if (!s) continue; g.font = '800 14px Overpass,Arial'; g.beginPath(); g.roundRect(s[0] - 14, s[1] - 24, 28, 22, 6); g.fillStyle = this.N.linea[u.l]?.col || '#444'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = sobre(this.N.linea[u.l]?.col || '#444444'); g.fillText(u.l, s[0], s[1] - 12); }
   }
 }
