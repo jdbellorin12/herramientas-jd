@@ -1,24 +1,50 @@
 // Motor de rutas: andar por las calles reales + autobuses con transbordos (hasta 4 autobuses).
 export const PASO = 75; // metros por minuto andando
+export const RODEO = [15, 200, .15]; // para ir por unas escaleras mecánicas se admite andar 15 m más por cada metro que suben, sin pasar de 200 m ni del 15 %
 class Monton { constructor() { this.a = []; } get n() { return this.a.length; } mete(p, v) { const a = this.a; let i = a.length; a.push([p, v]); while (i) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; } } saca() { const a = this.a, r = a[0], u = a.pop(); if (a.length) { a[0] = u; let i = 0; for (;;) { let k = i; const l = 2 * i + 1; if (l < a.length && a[l][0] < a[k][0]) k = l; if (l + 1 < a.length && a[l + 1][0] < a[k][0]) k = l + 1; if (k === i) break; [a[i], a[k]] = [a[k], a[i]]; i = k; } } return r; } }
 
 export class Pie {
   constructor(M) {
     const n = M.n.length / 2; this.X = new Float32Array(n); this.Y = new Float32Array(n);
     for (let i = 0; i < n; i++) { this.X[i] = M.n[2 * i] / 10; this.Y[i] = M.n[2 * i + 1] / 10; }
-    this.ady = Array.from({ length: n }, () => []); this.nm = M.nm; this.red = new Map(); this.B = 80;
-    for (const w of M.w) { if (w[0] === 0) continue; for (let i = 4; i < w.length; i++) { const a = w[i - 1], b = w[i], l = Math.hypot(this.X[a] - this.X[b], this.Y[a] - this.Y[b]); if (l < .01) continue;
-      const t = { a, b, l, nom: w[2], cl: w[0] }; this.ady[a].push([b, l]); this.ady[b].push([a, l]);
+    this.ady = Array.from({ length: n }, () => []); this.nm = M.nm; const h = i => M.h ? M.h[i] / 10 : 0; this.h = h; this.red = new Map(); this.B = 80;
+    for (const w of [...M.w, ...(M.p || []).map(([esc, nom, ...v]) => [esc ? 10 : 9, 0, nom, ...v])]) { if (w[0] === 0) continue; for (let i = 4; i < w.length; i++) { const a = w[i - 1], b = w[i], l = Math.hypot(this.X[a] - this.X[b], this.Y[a] - this.Y[b]); if (l < .01) continue;
+      const t = { a, b, l, nom: w[2], cl: w[0] }, d = h(b) - h(a); this.ady[a].push([b, l, d]); this.ady[b].push([a, l, -d]);
       const v = new Set(), m = Math.ceil(l / 30); for (let q = 0; q <= m; q++) v.add(Math.floor((this.X[a] + (this.X[b] - this.X[a]) * q / m) / this.B) + '_' + Math.floor((this.Y[a] + (this.Y[b] - this.Y[a]) * q / m) / this.B)); for (const k of v) { if (!this.red.has(k)) this.red.set(k, []); this.red.get(k).push(t); } } }
+    // escaleras mecánicas: solo de subida, y solo las que estén en `usa` (en marcha a esa hora y sin avería)
+    this.esc = (M.esc || []).map(e => ({ ...e, l: e.v.slice(1).reduce((s, b, i) => s + Math.hypot(this.X[b] - this.X[e.v[i]], this.Y[b] - this.Y[e.v[i]]), 0), sube: Math.round(h(e.v.at(-1)) - h(e.v[0])) })); this.usa = new Set(); this.mecA = new Map(); this.mecDe = new Map();
+    for (const e of this.esc) { const a = e.v[0], b = e.v.at(-1); this.mecA.set(a, { j: b, e }); this.mecDe.set(b, { j: a, e }); }
     this.principal();
   }
   // solo se engancha a la red conectada grande, no a caminos sueltos
   principal() { const n = this.X.length, c = new Int32Array(n).fill(-1); let mej = -1, tam = 0; for (let s = 0, k = 0; s < n; s++) { if (c[s] >= 0 || !this.ady[s].length) continue; const P = [s]; c[s] = k; let q = 0; while (P.length) { const i = P.pop(); q++; for (const [j] of this.ady[i]) if (c[j] < 0) { c[j] = k; P.push(j); } } if (q > tam) { tam = q; mej = k; } k++; } this.ok = i => c[i] === mej; }
-  engancha(x, y) { const I = Math.floor(x / this.B), J = Math.floor(y / this.B); let m = null; for (let r = 1; r < 14 && !(m && m.d < (r - 1) * this.B); r += 2) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.ok(t.a)) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), px = ax + dx * k, py = ay + dy * k, d = Math.hypot(px - x, py - y); if (!m || d < m.d) m = { t, x: px, y: py, d, s: k * t.l }; } return m; }
+  // a igualdad, mejor una calle que un camino suelto: hay sendas junto a una acera que dan un rodeo para salir
+  engancha(x, y) { const I = Math.floor(x / this.B), J = Math.floor(y / this.B); let m = null; for (let r = 1; r < 14 && !(m && m.o < (r - 1) * this.B); r += 2) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.ok(t.a)) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), px = ax + dx * k, py = ay + dy * k, d = Math.hypot(px - x, py - y), o = d + (t.cl > 8 ? 12 : 0); if (!m || o < m.o) m = { t, x: px, y: py, d, o, s: k * t.l }; } return m; }
   calle(x, y) { const e = this.engancha(x, y); if (!e) return ''; let m = null; const I = Math.floor(x / this.B), J = Math.floor(y / this.B); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.nm[t.nom]) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), d = Math.hypot(ax + dx * k - x, ay + dy * k - y); if (d < 70 && (!m || d < m.d)) m = { d, n: this.nm[t.nom] }; } return m ? m.n : ''; }
-  desde(x, y, tope) { const e = this.engancha(x, y); if (!e) return { D: new Map(), de: new Map(), e: null, x, y }; const D = new Map(), de = new Map(), M = new Monton(), hecho = new Set(); const mete = (i, c, p) => { if (c <= tope && !(D.get(i) <= c)) { D.set(i, c); de.set(i, p); M.mete(c, i); } }; mete(e.t.a, e.d + e.s, null); mete(e.t.b, e.d + e.t.l - e.s, null); while (M.n) { const [c, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); for (const [j, l] of this.ady[i]) mete(j, c + l, i); } return { D, de, e, x, y }; }
-  hasta(R, p) { const g = p.g === undefined ? (p.g = this.engancha(p.x, p.y)) : p.g; if (!g || !R.e) return Infinity; if (g.t === R.e.t) return g.d + R.e.d + Math.abs(g.s - R.e.s); const a = R.D.get(g.t.a), b = R.D.get(g.t.b); return g.d + Math.min(a == null ? Infinity : a + g.s, b == null ? Infinity : b + g.t.l - g.s); }
-  camino(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return [[R.x, R.y], [p.x, p.y]]; const F = [[p.x, p.y], [g.x, g.y]]; if (g.t !== R.e.t) { const a = R.D.get(g.t.a), b = R.D.get(g.t.b); let i = (a == null ? Infinity : a + g.s) <= (b == null ? Infinity : b + g.t.l - g.s) ? g.t.a : g.t.b; while (i != null) { F.push([this.X[i], this.Y[i]]); i = R.de.get(i); } } F.push([R.e.x, R.e.y], [R.x, R.y]); return F.reverse(); }
+  // lo que se sube al andar l metros por t: en el sentido a→b (s = 1) o b→a (s = -1)
+  cuesta(t, l, s) { return Math.max(0, s * (this.h(t.b) - this.h(t.a))) * l / t.l; }
+  // Lo más corto desde un punto o, con `alReves`, desde cualquier sitio hasta él. D: metros; S: metros que se suben a pie; U: los que suben las mecánicas.
+  // Cada nudo sale dos veces: i, sin escaleras mecánicas, e i + n, habiendo pasado por alguna. Entre los dos decide `punta`.
+  desde(x, y, tope, alReves = false) {
+    const e = this.engancha(x, y), D = new Map(), S = new Map(), U = new Map(), de = new Map(), por = new Map(), R = { D, S, U, de, por, e, x, y, alReves }; if (!e) return R; const M = new Monton(), hecho = new Set(), n = this.X.length, v = alReves ? -1 : 1, mec = alReves ? this.mecDe : this.mecA;
+    const mete = (i, l, s, p, m) => { if (l <= tope && !(D.get(i) <= l)) { D.set(i, l); S.set(i, s); U.set(i, (U.get(p) || 0) + (m ? m.sube : 0)); de.set(i, p); por.set(i, m); M.mete(l, i); } };
+    mete(e.t.a, e.d + e.s, this.cuesta(e.t, e.s, -v), null); mete(e.t.b, e.d + e.t.l - e.s, this.cuesta(e.t, e.t.l - e.s, v), null);
+    while (M.n) { const [c, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); const s0 = S.get(i), z = i % n, k = i - z; for (const [j, l, d] of this.ady[z]) mete(j + k, c + l, s0 + Math.max(0, v * d), i); const q = mec.get(z); if (q && this.usa.has(q.e.id)) mete(q.j + n, c + q.e.l, s0, i, q.e); }
+    return R;
+  }
+  // por qué punta del tramo se llega mejor a p: { i: nudo, m: metros, s: subida a pie }
+  punta(R, g) {
+    const v = R.alReves ? -1 : 1, n = this.X.length, una = k => [[g.t.a, g.s, v], [g.t.b, g.t.l - g.s, -v]].map(([i, l, w]) => ({ i: i + k, m: (R.D.get(i + k) ?? Infinity) + l, s: (R.S.get(i + k) ?? 0) + this.cuesta(g.t, l, w) })).sort((a, b) => a.m - b.m)[0];
+    const pie = una(0), mec = una(n); if (pie.m === Infinity) return { i: null, m: Infinity, s: 0 };
+    // las mecánicas, si el rodeo es pequeño y se sube menos a pie. Si el viaje entero es cuesta arriba tienen prioridad: basta con no subir 3 m más
+    // (criterio de Jesús, 28/12/2026: de la calle Burgos al Mercado Chico, el rodeo por las del Centro de Visitantes compensa)
+    const sube = v * (this.h(g.t.a) - this.h(R.e.t.a)) > 0; return mec.m - pie.m <= Math.min(R.U.get(mec.i) * RODEO[0], RODEO[1], pie.m * RODEO[2]) && mec.s < pie.s + (sube ? 3 : -1) ? mec : pie;
+  }
+  hasta(R, p) { const g = p.g === undefined ? (p.g = this.engancha(p.x, p.y)) : p.g; if (!g || !R.e) return Infinity; if (g.t === R.e.t) return g.d + R.e.d + Math.abs(g.s - R.e.s); return g.d + this.punta(R, g).m; }
+  // de R a p, siempre en ese orden (si R es «al revés», se anda en el contrario)
+  camino(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return [[R.x, R.y], [p.x, p.y]]; const F = [[p.x, p.y], [g.x, g.y]]; if (g.t !== R.e.t) { let i = this.punta(R, g).i; while (i != null) { const z = i % this.X.length; F.push([this.X[z], this.Y[z]]); const m = R.por.get(i); if (m) { const V = m.v.slice(1, -1); for (const k of R.alReves ? V : V.reverse()) F.push([this.X[k], this.Y[k]]); } i = R.de.get(i); } } F.push([R.e.x, R.e.y], [R.x, R.y]); return F.reverse(); }
+  // escaleras mecánicas por las que pasa ese camino
+  mecanicas(R, p) { const g = p.g || this.engancha(p.x, p.y), S = []; if (!g || !R.e || g.t === R.e.t) return S; for (let i = this.punta(R, g).i; i != null; i = R.de.get(i)) if (R.por.get(i)) S.push(R.por.get(i)); return R.alReves ? S : S.reverse(); }
 }
 
 export const FESTIVOS = new Set(['2026-12-25', '2027-01-01', '2027-01-06', '2027-03-25', '2027-03-26', '2027-04-23', '2027-05-01', '2027-10-12', '2027-10-15', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-25']);
@@ -82,7 +108,7 @@ function viste(N, f, q, corte) {
   // la misma línea circular que sigue no cuenta como cambio
   return { tramos: T, tr, dep: T[0].h0 - q.acc[1], arr: T.at(-1).h1 + q.egr[1], acc: q.acc, egr: q.egr, buses: T.length - tr.filter(x => x.misma).length, pie: Math.round(pie), justo };
 }
-export function accesos(P, N, x, y, tope = 1100) { const R = P.desde(x, y, 5200), L = []; if (!R.e) { for (const s of N.paradas) { const d = Math.hypot(s.x - x, s.y - y) * 1.3; if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } return { R, L }; } for (const s of N.paradas) { const d = P.hasta(R, s); if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } if (!L.length) { const c = N.paradas.map(s => [s.id, P.hasta(R, s)]).sort((a, b) => a[1] - b[1]).slice(0, 4).filter(z => z[1] < 3600); for (const [i, d] of c) L.push([i, Math.ceil(d / PASO)]); } return { R, L }; }
+export function accesos(P, N, x, y, tope = 1100, alReves = false) { const R = P.desde(x, y, 5200, alReves), L = []; if (!R.e) { for (const s of N.paradas) { const d = Math.hypot(s.x - x, s.y - y) * 1.3; if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } return { R, L }; } for (const s of N.paradas) { const d = P.hasta(R, s); if (d <= tope) L.push([s.id, Math.ceil(d / PASO)]); } if (!L.length) { const c = N.paradas.map(s => [s.id, P.hasta(R, s)]).sort((a, b) => a[1] - b[1]).slice(0, 4).filter(z => z[1] < 3600); for (const [i, d] of c) L.push([i, Math.ceil(d / PASO)]); } return { R, L }; }
 
 // ————— Retrasos —————
 // Reparto de partida (minutos → probabilidad) según la experiencia de un usuario habitual: 2-5 min lo normal, 10 o más a menudo.
