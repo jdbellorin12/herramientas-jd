@@ -233,9 +233,9 @@ const pintaDiario=()=>{
 const pintaNube=()=>{document.querySelectorAll('.nb').forEach(x=>{x.innerHTML=esc(nube.m+(nube.s==='ok'?'':pend()))+(nube.b?` <button class="lk" data-${nube.b==='Reintentar'?'sync':'llave'}>${esc(nube.b)}</button>`:'')});
   if(vista==='ahora'&&!voy&&!fin&&trio.length){const t=document.querySelector('#ahora [data-nube]');if((nube.s==='off')!==!!t){if(t)t.remove();else document.querySelector('#ahora .top')?.insertAdjacentHTML('beforeend','<button class="pill" data-nube>Sin conexión</button>')}}};
 const pinta=()=>{
-  ['ahora','carta','diario'].forEach(k=>{$(k).hidden=k!==vista});
+  ['ahora','carta','diario','julian'].forEach(k=>{$(k).hidden=k!==vista});
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ir===vista));
-  if(vista==='carta'){if(document.activeElement?.closest?.('#carta form,#q'))return pintaNube();pintaCarta()}else if(vista==='diario')pintaDiario();else pintaAhora();
+  if(vista==='carta'){if(document.activeElement?.closest?.('#carta form,#q'))return pintaNube();pintaCarta()}else if(vista==='diario')pintaDiario();else if(vista==='julian')Julian.abre();else pintaAhora();
 };
 const ir=v=>{if(v!==vista){vista=v;Uso.ev('vista',{id:v})}try{history.replaceState(null,'','#'+v)}catch(e){}pinta()};
 
@@ -287,7 +287,7 @@ const hacer={
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=Object.keys(b.dataset).find(x=>x!=='v'&&hacer[x]);if(k)hacer[k](b)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){busca=e.target.value.trim();lista()}});
 document.addEventListener('submit',e=>{
-  e.preventDefault();if(e.target.id==='fLl')return guardaLlave();const n=$('fN').value.trim().replace(/·/g,'-');if(!n)return;
+  e.preventDefault();if(e.target.id==='fLl')return guardaLlave();if(e.target.id!=='form')return;const n=$('fN').value.trim().replace(/·/g,'-');if(!n)return;
   const c=$('fC').value,desc=$('fD').value.replace(/[;=·]/g,',').replace(/\s+/g,' ').trim();record('anadir',n,'mio-'+Date.now(),`seccion=${c}; tiempo=${$('fT').value}; energia=${$('fE').value}; donde=${$('fW').value}`+(desc?`; desc=${desc}`:''));
   $('fN').value=$('fD').value='';document.activeElement.blur();pintaCarta();$('s-'+c)?.scrollIntoView();
 });
@@ -302,8 +302,8 @@ const abreIdea=ultima=>{
 /* ---------- Arranque ---------- */
 const cache=load('ocio-cache',null);
 if(cache&&cache.carta)applyData(cache.carta,cache.estanteria||'',cache.registro||'');
-const h0=location.hash.slice(1);if(['carta','diario'].includes(h0))vista=h0;
-addEventListener('hashchange',()=>{abreIdea(!!lastSync);const h=location.hash.slice(1);if(['ahora','carta','diario'].includes(h)&&h!==vista)ir(h)});
+const h0=location.hash.slice(1);if(['carta','diario','julian'].includes(h0))vista=h0;
+addEventListener('hashchange',()=>{abreIdea(!!lastSync);const h=location.hash.slice(1);if(['ahora','carta','diario','julian'].includes(h)&&h!==vista)ir(h)});
 Uso.ev('filtros',{f:{...F}});
 arranca();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

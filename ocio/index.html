@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://upload.wikimedia.org;connect-src 'self' https://api.github.com;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://upload.wikimedia.org;connect-src 'self' https://api.github.com https://*.ts.net;base-uri 'none';form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#240a17">
@@ -21,12 +21,15 @@
   <div class="v" id="ahora"></div>
   <div class="v" id="carta" hidden></div>
   <div class="v" id="diario" hidden></div>
+  <div class="v" id="julian" hidden><section></section></div>
 </main>
-<nav id="nav"><button data-ir="ahora">Ahora</button><button data-ir="carta">Carta</button><button data-ir="diario">Diario</button></nav>
+<nav id="nav"><button data-ir="ahora">Ahora</button><button data-ir="carta">Carta</button><button data-ir="diario">Diario</button><button data-ir="julian">JuLIÁn</button></nav>
 <dialog id="hoja" aria-label="Detalle"></dialog>
 <script src="medicion.js"></script>
 <script src="escenas.js"></script>
 <script src="datos.js"></script>
+<script src="julian-chat.js"></script>
+<script src="julian.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
