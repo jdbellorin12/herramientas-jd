@@ -83,6 +83,45 @@ def alturas(npz, lat, lon):
     return z[r0, c0] * (1 - u) * (1 - v) + z[r0, c0 + 1] * u * (1 - v) + z[r0 + 1, c0] * (1 - u) * v + z[r0 + 1, c0 + 1] * u * v
 
 
+def dentro(P, x, y):
+    c = False
+    for (a, b), (d, e) in zip(P, P[1:] + P[:1]):
+        if (b > y) != (e > y) and x < (d - a) * (y - b) / (e - b) + a:
+            c = not c
+    return c
+
+
+def cruza_plaza(X, Y, anillo, calles, compartidos):
+    """Una plaza dibujada como superficie solo une su borde. Aquí se une por dentro: las calles que la pisan y las que tocan su borde."""
+    P = [(X[i], Y[i]) for i in anillo[:-1]]
+    x0, x1, y0, y1 = min(p[0] for p in P) - 80, max(p[0] for p in P) + 80, min(p[1] for p in P) - 80, max(p[1] for p in P) + 80
+    borde = set(anillo)
+    cerca = [i for i in calles if i not in borde and x0 < X[i] < x1 and y0 < Y[i] < y1]
+    def al_borde(x, y):   # décimas de metro hasta el borde
+        m = 1e9
+        for (a, b), (d, e) in zip(P, P[1:] + P[:1]):
+            u, v = d - a, e - b
+            k = max(0, min(1, ((x - a) * u + (y - b) * v) / ((u * u + v * v) or 1)))
+            m = min(m, math.hypot(a + u * k - x, b + v * k - y))
+        return m
+    junto = lambda x, y: dentro(P, x, y) or al_borde(x, y) < 60   # la calle suele ir unos metros por fuera del borde dibujado
+    pisan = [i for i in cerca if junto(X[i], Y[i])]
+    puertas = [i for i in borde if i in compartidos]
+    ve = lambda a, b: all(dentro(P, X[a] + (X[b] - X[a]) * k / 12, Y[a] + (Y[b] - Y[a]) * k / 12) for k in range(1, 12))
+    def llega(a, b):   # se puede empezar por fuera, pero hay que acabar dentro
+        for k in range(1, 12):
+            x, y = X[a] + (X[b] - X[a]) * k / 12, Y[a] + (Y[b] - Y[a]) * k / 12
+            if not dentro(P, x, y) and al_borde(x, y) >= (60 if k < 5 else 5):
+                return False
+        return True
+    T = {(a, b) for a in pisan for b in borde if llega(a, b)} | {(a, b) for a in puertas for b in puertas if a < b and ve(a, b)}
+    if not pisan and not puertas and cerca:   # suelta: se une a la calle pegada, si la hay
+        d, a, b = min((math.hypot(X[a] - X[b], Y[a] - Y[b]), a, b) for a in cerca for b in borde)
+        if d < 80:
+            T.add((a, b))
+    return T
+
+
 def main():
     carpeta, npz = sys.argv[1:3]
     M = json.load(open(MAPA))
@@ -113,7 +152,7 @@ def main():
             noms[n] = len(M['nm']); M['nm'].append(n)
         return noms[n]
 
-    M['p'] = []
+    M['p'], plazas = [], []
     for e in baja(carpeta, 'peatones', f'way[highway~"^(footway|steps|path|pedestrian|cycleway)$"]{CAJA};out tags geom;'):
         t = e['tags']
         if t.get('access') in ('private', 'no', 'customers') or t.get('foot') in ('no', 'private') or t.get('indoor') == 'yes':
@@ -122,6 +161,15 @@ def main():
         I = [i for k, i in enumerate(I) if not k or i != I[k - 1]]
         if len(I) > 1:
             M['p'].append([int(t['highway'] == 'steps'), nombre(t.get('name', '')), *I])
+            if I[0] == I[-1] and len(I) > 3 and t.get('area') == 'yes':
+                plazas.append(M['p'][-1])
+    veces = {}
+    for w in [w[3:] for w in M['w'] if w[0]] + [p[2:] for p in M['p']]:
+        for i in set(w):
+            veces[i] = veces.get(i, 0) + 1
+    compartidos = {i for i, k in veces.items() if k > 1}
+    for p in plazas:
+        M['p'] += [[0, p[1], a, b] for a, b in sorted(cruza_plaza(X, Y, p[2:], set(veces), compartidos))]
     M['esc'] = [{**e, 'v': [nudo(*p) for p in e['v']]} for e in MECANICAS]
     M['n'] = [c for p in zip(X, Y) for c in p]
     lat, lon = np.array(Y) / 10 / KY + M['lat'], np.array(X) / 10 / M['kx'] + M['lon']

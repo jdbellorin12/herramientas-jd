@@ -1,6 +1,6 @@
 // Motor de rutas: andar por las calles reales + autobuses con transbordos (hasta 4 autobuses).
 export const PASO = 75; // metros por minuto andando
-export const RODEO = [200, .15]; // para ir por unas escaleras mecánicas se admite andar hasta 200 m más y hasta un 15 % más
+export const RODEO = [15, 200, .15]; // para ir por unas escaleras mecánicas se admite andar 15 m más por cada metro que suben, sin pasar de 200 m ni del 15 %
 class Monton { constructor() { this.a = []; } get n() { return this.a.length; } mete(p, v) { const a = this.a; let i = a.length; a.push([p, v]); while (i) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; } } saca() { const a = this.a, r = a[0], u = a.pop(); if (a.length) { a[0] = u; let i = 0; for (;;) { let k = i; const l = 2 * i + 1; if (l < a.length && a[l][0] < a[k][0]) k = l; if (l + 1 < a.length && a[l + 1][0] < a[k][0]) k = l + 1; if (k === i) break; [a[i], a[k]] = [a[k], a[i]]; i = k; } } return r; } }
 
 export class Pie {
@@ -23,11 +23,11 @@ export class Pie {
   calle(x, y) { const e = this.engancha(x, y); if (!e) return ''; let m = null; const I = Math.floor(x / this.B), J = Math.floor(y / this.B); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (const t of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.nm[t.nom]) continue; const ax = this.X[t.a], ay = this.Y[t.a], dx = this.X[t.b] - ax, dy = this.Y[t.b] - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (t.l * t.l))), d = Math.hypot(ax + dx * k - x, ay + dy * k - y); if (d < 70 && (!m || d < m.d)) m = { d, n: this.nm[t.nom] }; } return m ? m.n : ''; }
   // lo que se sube al andar l metros por t: en el sentido a→b (s = 1) o b→a (s = -1)
   cuesta(t, l, s) { return Math.max(0, s * (this.h(t.b) - this.h(t.a))) * l / t.l; }
-  // Lo más corto desde un punto o, con `alReves`, desde cualquier sitio hasta él. D: metros; S: metros que se suben a pie.
+  // Lo más corto desde un punto o, con `alReves`, desde cualquier sitio hasta él. D: metros; S: metros que se suben a pie; U: los que suben las mecánicas.
   // Cada nudo sale dos veces: i, sin escaleras mecánicas, e i + n, habiendo pasado por alguna. Entre los dos decide `punta`.
   desde(x, y, tope, alReves = false) {
-    const e = this.engancha(x, y), D = new Map(), S = new Map(), de = new Map(), por = new Map(), R = { D, S, de, por, e, x, y, alReves }; if (!e) return R; const M = new Monton(), hecho = new Set(), n = this.X.length, v = alReves ? -1 : 1, mec = alReves ? this.mecDe : this.mecA;
-    const mete = (i, l, s, p, m) => { if (l <= tope && !(D.get(i) <= l)) { D.set(i, l); S.set(i, s); de.set(i, p); por.set(i, m); M.mete(l, i); } };
+    const e = this.engancha(x, y), D = new Map(), S = new Map(), U = new Map(), de = new Map(), por = new Map(), R = { D, S, U, de, por, e, x, y, alReves }; if (!e) return R; const M = new Monton(), hecho = new Set(), n = this.X.length, v = alReves ? -1 : 1, mec = alReves ? this.mecDe : this.mecA;
+    const mete = (i, l, s, p, m) => { if (l <= tope && !(D.get(i) <= l)) { D.set(i, l); S.set(i, s); U.set(i, (U.get(p) || 0) + (m ? m.sube : 0)); de.set(i, p); por.set(i, m); M.mete(l, i); } };
     mete(e.t.a, e.d + e.s, this.cuesta(e.t, e.s, -v), null); mete(e.t.b, e.d + e.t.l - e.s, this.cuesta(e.t, e.t.l - e.s, v), null);
     while (M.n) { const [c, i] = M.saca(); if (hecho.has(i)) continue; hecho.add(i); const s0 = S.get(i), z = i % n, k = i - z; for (const [j, l, d] of this.ady[z]) mete(j + k, c + l, s0 + Math.max(0, v * d), i); const q = mec.get(z); if (q && this.usa.has(q.e.id)) mete(q.j + n, c + q.e.l, s0, i, q.e); }
     return R;
@@ -38,7 +38,7 @@ export class Pie {
     const pie = una(0), mec = una(n); if (pie.m === Infinity) return { i: null, m: Infinity, s: 0 };
     // las mecánicas, si el rodeo es pequeño y se sube menos a pie. Si el viaje entero es cuesta arriba tienen prioridad: basta con no subir 3 m más
     // (criterio de Jesús, 28/12/2026: de la calle Burgos al Mercado Chico, el rodeo por las del Centro de Visitantes compensa)
-    const sube = v * (this.h(g.t.a) - this.h(R.e.t.a)) > 0; return mec.m - pie.m <= Math.min(RODEO[0], pie.m * RODEO[1]) && mec.s < pie.s + (sube ? 3 : -1) ? mec : pie;
+    const sube = v * (this.h(g.t.a) - this.h(R.e.t.a)) > 0; return mec.m - pie.m <= Math.min(R.U.get(mec.i) * RODEO[0], RODEO[1], pie.m * RODEO[2]) && mec.s < pie.s + (sube ? 3 : -1) ? mec : pie;
   }
   hasta(R, p) { const g = p.g === undefined ? (p.g = this.engancha(p.x, p.y)) : p.g; if (!g || !R.e) return Infinity; if (g.t === R.e.t) return g.d + R.e.d + Math.abs(g.s - R.e.s); return g.d + this.punta(R, g).m; }
   // de R a p, siempre en ese orden (si R es «al revés», se anda en el contrario)
