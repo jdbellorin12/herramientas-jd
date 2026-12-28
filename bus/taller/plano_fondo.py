@@ -19,34 +19,45 @@ FUENTES = [(640, 1150), (560, 1070), (560, 760), (520, 720), (520, 310), (430, 2
 N403 = [(2090, 130), (1980, 240), (2200, 460), (2800, 1060)]
 # las vías: Salamanca, Medina del Campo y Madrid
 VIAS = [[(1200, 130), (1200, 310), (1480, 590), (2150, 590), (2625, 1065), (2625, 1620), (2745, 1740), (4760, 1740)], [(1560, 130), (1560, 320), (1640, 400), (1960, 400), (2150, 590), (2625, 1065), (2625, 1200)]]
-MURO = [(660, 1480), (1300, 1480), (1300, 1720), (1220, 1800), (780, 1800), (660, 1680)]
+# la forma real de la muralla, desde la esquina noroeste y en el sentido del reloj
+MURO = [(716, 1478), (810, 1483), (905, 1499), (985, 1483), (1083, 1501), (1294, 1523), (1301, 1581), (1298, 1655), (1287, 1796), (1083, 1772), (907, 1722), (784, 1686), (671, 1652), (664, 1581)]
 
 def texto(x, y, t, an='middle', c='var(--sua)', fs=24, g=0, w=600):
     return ''.join(f'<text transform="translate({x} {y}) rotate({g})" y="{i * fs * 1.05:.0f}" text-anchor="{an}" font-size="{fs}" font-weight="{w}" fill="{c}" paint-order="stroke" stroke="var(--pap)" stroke-width="5" stroke-linejoin="round">{html.escape(q)}</text>' for i, q in enumerate(t.split('|')))
 
 def muralla():
-    """El recinto visto desde arriba: lienzo de piedra, almenas y los cubos (torres) cada pocos metros."""
-    d = 'M' + 'L'.join(f'{x} {y}' for x, y in MURO) + 'Z'; o = f'<path d="{d}" fill="var(--mur)" stroke="var(--pie2)" stroke-width="26" stroke-linejoin="round"/><path d="{d}" fill="none" stroke="var(--pie)" stroke-width="19" stroke-linejoin="round"/><path d="{d}" fill="none" stroke="var(--pie2)" stroke-width="5" stroke-dasharray="9 9"/>'
+    """Como en OpenStreetMap, pero más gruesa: piedra con borde verde oscuro, cubos redondos hacia fuera y césped al pie."""
+    d = 'M' + 'L'.join(f'{x} {y}' for x, y in MURO) + 'Z'; cubos = ''
     for a, b in zip(MURO, MURO[1:] + MURO[:1]):
-        n = max(1, round(math.dist(a, b) / 64))
-        for i in range(n):
-            x, y = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n; o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="17" fill="var(--pie)" stroke="var(--pie2)" stroke-width="4"/><circle cx="{x:.0f}" cy="{y:.0f}" r="8" fill="var(--mur)" stroke="var(--pie2)" stroke-width="3"/>'
-    return o
+        k = math.dist(a, b); ux, uy = (b[0] - a[0]) / k, (b[1] - a[1]) / k; n = max(1, round(k / 41))
+        for i in range(n): t = k * (i + .5) / n; x, y = a[0] + ux * t, a[1] + uy * t; cubos += f'M{x:.0f} {y:.0f}l{uy * 20:.1f} {-ux * 20:.1f}'
+    p = lambda e, c, w: f'<path d="{e}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>'
+    fuera = 'M1294 1523L1083 1501 985 1483 905 1499 810 1483 716 1478 664 1581 671 1652 784 1686 907 1722 1000 1748'
+    return (p(fuera, 'var(--ver)', 84) + f'<clipPath id="mur"><path d="{d}"/></clipPath><path d="{d}" fill="var(--mur)"/><g clip-path="url(#mur)">{p(d, "var(--mver)", 56)}</g>'
+        + p(d, 'var(--mbor)', 29) + p(cubos, 'var(--mbor)', 26) + p(d, 'var(--mpie)', 18) + p(cubos, 'var(--mpie)', 15))
 
 # --- dibujos, centrados en 0,0
 T, G = 'var(--dib)', 'var(--pap)'
+def caras(L, k, cx, cy, borde=2):
+    """Un edificio a partir de una foto: caras (color, puntos en píxeles de la foto), escala y centro."""
+    return ''.join(f'<path d="M{"L".join(f"{(x - cx) * k:.1f} {(y - cy) * k:.1f}" for x, y in P)}Z" fill="{c}"' + (f' stroke="var(--dib)" stroke-width="{borde}" stroke-linejoin="round"' if borde and c != LUZ else '') + '/>' for c, P in L)
+G1, G2, G3, G4, LUZ = 'light-dark(#e6dccb,#cdbfa8)', 'light-dark(#c7b9a1,#a5967e)', 'light-dark(#9c8d76,#7c6e5a)', 'light-dark(#6b6052,#574d41)', 'light-dark(#ffe9a3,#ffe08a)'
 def lienzo():
-    """Lienzo Norte (Francisco Mangado): bloques de granito tallados, sin tejados, y la explanada que se pliega hacia el río."""
-    c = {'a': 'light-dark(#efe7d8,#d9cfbc)', 'b': 'light-dark(#d3c6ae,#b3a68d)', 'c': 'light-dark(#ab9b7f,#857860)', 'd': 'var(--dib)'}
-    P = [('b', '-74 34 -52 12 -34 34'), ('a', '-52 12 -22 2 -34 34'), ('c', '-22 2 -6 34 -34 34'),  # pliegues del lado del río
-         ('a', '-22 2 -12 -30 16 -38 10 34 -6 34'), ('c', '16 -38 28 -24 24 34 10 34'),  # sala principal
-         ('a', '28 -14 52 -22 50 34 24 34'), ('c', '52 -22 64 -10 62 34 50 34'), ('b', '64 4 76 8 76 34 62 34'), ('d', '30 14 47 11 46 24 30 25'), ('d', '-4 10 6 7 5 20 -3 21')]
-    return ''.join(f'<path d="M{p}Z" fill="{c[k]}" stroke="var(--dib)" stroke-width="{0 if k == "d" else 3}" stroke-linejoin="round"/>' for k, p in P) + '<path d="M-80 35H80" stroke="var(--dib)" stroke-width="5" stroke-linecap="round"/>'
+    """Lienzo Norte desde la explanada: la roca plegada, la caja de la escena y el cuerpo largo sobre el vestíbulo encendido."""
+    return caras([(G2, [(380, 272), (547, 228), (547, 370), (380, 395)]), (G3, [(547, 228), (778, 272), (778, 330), (547, 370)]), (G1, [(352, 388), (1000, 285), (1000, 430), (372, 470)]), (G4, [(372, 470), (1000, 430), (1000, 475), (378, 498)]),
+        (LUZ, [(378, 498), (1000, 475), (1000, 572), (600, 572)]), (G4, [(550, 492), (662, 488), (662, 572), (590, 560)]), (G4, [(692, 487), (704, 487), (704, 572), (692, 572)]), (G4, [(922, 478), (936, 478), (936, 574), (922, 574)]),
+        (G2, [(0, 462), (185, 437), (150, 515), (0, 495)]), (G3, [(0, 495), (150, 515), (95, 580), (0, 578)]), (G1, [(323, 371), (275, 380), (185, 437), (150, 515), (257, 495)]), (G3, [(323, 371), (350, 376), (382, 507), (257, 495)]),
+        (G1, [(150, 515), (257, 495), (382, 507), (560, 540), (280, 548)]), (G2, [(280, 548), (560, 540), (632, 570), (255, 580)]), (G3, [(150, 515), (280, 548), (255, 580), (95, 580)])], .162, 500, 380) + '<path d="M-84 32H84" stroke="var(--dib)" stroke-width="4" stroke-linecap="round"/>'
+def conser():
+    """El Conservatorio: una cara blanca y otra en sombra, en esquina, sobre un zócalo de listones."""
+    k, cx, cy = .165, 460, 170; o = caras([('light-dark(#7f868e,#6a7079)', [(34, 165), (96, 87), (428, 0), (428, 181), (34, 235)]), ('light-dark(#fbf9f4,#eceae4)', [(428, 0), (812, 137), (812, 180), (885, 197), (885, 222), (725, 212), (428, 181)]),
+        ('light-dark(#a08d70,#7d6d55)', [(34, 235), (428, 181), (428, 305), (34, 282)]), ('light-dark(#d9c7a6,#c2b08f)', [(428, 181), (725, 212), (725, 288), (428, 305)]), ('var(--dib)', [(725, 212), (790, 216), (790, 272), (725, 288)]), ('light-dark(#e4e1da,#c9c6bf)', [(790, 216), (915, 222), (915, 262), (790, 272)])], k, cx, cy)
+    q = lambda x, a, b: f'M{(x - cx) * k:.1f} {(a - cy) * k:.1f}V{(b - cy) * k:.1f}'
+    return o + '<path d="' + ''.join(q(x, 181 + (x - 428) * .104, 305 - (x - 428) * .057) for x in range(470, 720, 42)) + ''.join(q(x, 235 - (x - 34) * .137, 282 + (x - 34) * .058) for x in range(85, 420, 48)) + '" stroke="var(--dib)" stroke-width="1.500" opacity=".6"/><path d="M-73 24H78" stroke="var(--dib)" stroke-width="3" stroke-linecap="round"/>'
 def postes():
     """Los Cuatro Postes: cuatro columnas con su dintel y la cruz en medio, sobre una peña."""
     col = lambda x, y, h, w: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="var(--pie)" stroke="var(--pie2)" stroke-width="3"/>'
     return col(-19, -30, 52, 8) + col(11, -30, 52, 8) + '<path d="M0 26V-12M-8-3H8" stroke="var(--dib)" stroke-width="5"/>' + col(-34, -30, 60, 11) + col(23, -30, 60, 11) + '<path d="M-41-42H41V-30H-41Z" fill="var(--pie)" stroke="var(--pie2)" stroke-width="3" stroke-linejoin="round"/><path d="M-48 40Q-40 27-22 30T22 30 48 40Z" fill="var(--pie2)"/>'
-def nota(): return f'<path d="M-10 18V-25L22-32V10" fill="none" stroke="{T}" stroke-width="6" stroke-linejoin="round"/><path d="M-10-14 22-21" stroke="{T}" stroke-width="7"/><ellipse cx="-19" cy="19" rx="12" ry="9" fill="{T}"/><ellipse cx="13" cy="12" rx="12" ry="9" fill="{T}"/>'
 def bandera(): return '<path d="M-26 44V-46" stroke="var(--dib)" stroke-width="6" stroke-linecap="round"/>' + ''.join(f'<path d="M-23 {y}q17-9 34 0t34 0v{h}q-17 9-34 0t-34 0z" fill="{c}"/>' for y, h, c in ((-43, 12, '#c8102e'), (-31, 23, '#ffc400'), (-8, 12, '#c8102e')))
 def bolsa(): return f'<path d="M-24-12H24L29 30H-29Z" fill="{T}"/><path d="M-12-8V-18A12 12 0 0 1 12-18V-8" fill="none" stroke="{T}" stroke-width="6"/>'
 def tienda(): return f'<path d="M0-27 34 27H-34Z" fill="{T}"/><path d="M0-4 13 27H-13Z" fill="{G}"/>'
@@ -59,7 +70,7 @@ def grande(): return f'<rect x="-25" y="-19" width="50" height="38" rx="4" fill=
 def ucav(): return f'<path d="M0-24 38-8 0 8-38-8Z" fill="{T}"/><path d="M-20 4V17Q0 30 20 17V4L0 13Z" fill="{T}"/><path d="M33-6V16" stroke="{T}" stroke-width="5" stroke-linecap="round"/>'
 
 SITIOS = [
-    (lienzo, 510, 1175, 'Lienzo Norte', 0, 66, 'middle'), (postes, 305, 1180, 'Los Cuatro|Postes', 0, 68, 'middle'), (nota, 3460, 790, 'Conservatorio', 0, 58, 'middle'), (plaza, 1010, 1610, 'El Chico', 28, 9, 'start'), (grande, 1482, 1745, 'El Grande', 36, 9, 'start'), (bandera, 2812, 925, 'Rotonda|Bandera de España', 0, -86, 'middle'),
+    (lienzo, 508, 1180, 'Lienzo Norte', 0, 62, 'middle'), (postes, 305, 1180, 'Los Cuatro|Postes', 0, 68, 'middle'), (conser, 3478, 795, 'Conservatorio', 0, 52, 'middle'), (plaza, 1010, 1610, 'El Chico', 28, 9, 'start'), (grande, 1482, 1745, 'El Grande', 36, 9, 'start'), (bandera, 2812, 925, 'Rotonda|Bandera de España', 0, -86, 'middle'),
     (bolsa, 4010, 440, 'Carrefour|El Bulevar', 42, -2, 'start'), (tienda, 4165, 855, 'Decathlon', 44, 10, 'start'), (burger, 4165, 935, 'Burger King', 44, 10, 'start'),
     (pato, 2850, 2380, 'Parque de|Los Patos', 0, 58, 'middle'), (pato, 3100, 1095, 'Parque de|Las Hervencias', 0, 58, 'middle'), (toros, 800, 2768, '', 0, 0, 'middle'), (estadio, 925, 2765, 'Estadio', 48, 9, 'start'), (ucav, 700, 385, 'UCAV', 0, 54, 'middle'),
 ]
@@ -70,7 +81,7 @@ def cajas():
     """Sitio que ocupan los dibujos y sus rótulos, para que los nombres de las paradas no los pisen."""
     C = [(660, 1455, 1320, 1825), (2150, 1285, 2380, 1450)]
     for f, x, y, t, dx, dy, an in SITIOS:
-        C.append((x - 40, y - 46, x + 40, y + 40)); L = t.split('|'); w = max(map(len, L)) * 13
+        a = 80 if f in (lienzo, conser) else 40; C.append((x - a, y - 46, x + a, y + 40)); L = t.split('|'); w = max(map(len, L)) * 13
         if t: a = x + dx - (w / 2 if an == 'middle' else 0); C.append((a, y + dy - 22, a + w, y + dy + 25 * (len(L) - 1) + 8))
     for x, y, t, g, _ in SUELTOS: w = len(t) * 13; C.append((x - 22, y - w / 2, x + 6, y + w / 2) if g == -90 else (x - w / 2, y - 24, x + w / 2, y + 8))
     return C
