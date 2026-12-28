@@ -36,9 +36,17 @@ def muralla():
 # --- dibujos, centrados en 0,0
 T, G = 'var(--dib)', 'var(--pap)'
 def lienzo():
-    """Lienzo Norte, a lo Ópera de Sídney: velas blancas sobre un zócalo junto al agua."""
-    v = lambda x, h, w, s=1: f'<path d="M{x} 22Q{x + s * w * .12:.0f} {22 - h * .72:.0f} {x + s * w} {22 - h}Q{x + s * w * 1.12:.0f} {22 - h * .42:.0f} {x + s * w * .78:.0f} 22Z" fill="light-dark(#fff,#e9eef5)" stroke="var(--dib)" stroke-width="4" stroke-linejoin="round"/><path d="M{x + s * w * .22:.0f} 20Q{x + s * w * .42:.0f} {22 - h * .55:.0f} {x + s * w * .94:.0f} {22 - h * .9:.0f}" fill="none" stroke="var(--dib)" stroke-width="2" opacity=".55"/>'
-    return v(44, 38, 30, -1) + v(-58, 46, 40) + v(-36, 68, 50) + v(-6, 54, 42) + v(66, 30, 24, -1) + '<path d="M-68 22H72L66 36H-62Z" fill="var(--pie)" stroke="var(--dib)" stroke-width="4" stroke-linejoin="round"/>'
+    """Lienzo Norte (Francisco Mangado): bloques de granito tallados, sin tejados, y la explanada que se pliega hacia el río."""
+    c = {'a': 'light-dark(#efe7d8,#d9cfbc)', 'b': 'light-dark(#d3c6ae,#b3a68d)', 'c': 'light-dark(#ab9b7f,#857860)', 'd': 'var(--dib)'}
+    P = [('b', '-74 34 -52 12 -34 34'), ('a', '-52 12 -22 2 -34 34'), ('c', '-22 2 -6 34 -34 34'),  # pliegues del lado del río
+         ('a', '-22 2 -12 -30 16 -38 10 34 -6 34'), ('c', '16 -38 28 -24 24 34 10 34'),  # sala principal
+         ('a', '28 -14 52 -22 50 34 24 34'), ('c', '52 -22 64 -10 62 34 50 34'), ('b', '64 4 76 8 76 34 62 34'), ('d', '30 14 47 11 46 24 30 25'), ('d', '-4 10 6 7 5 20 -3 21')]
+    return ''.join(f'<path d="M{p}Z" fill="{c[k]}" stroke="var(--dib)" stroke-width="{0 if k == "d" else 3}" stroke-linejoin="round"/>' for k, p in P) + '<path d="M-80 35H80" stroke="var(--dib)" stroke-width="5" stroke-linecap="round"/>'
+def postes():
+    """Los Cuatro Postes: cuatro columnas con su dintel y la cruz en medio, sobre una peña."""
+    col = lambda x, y, h, w: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="var(--pie)" stroke="var(--pie2)" stroke-width="3"/>'
+    return col(-19, -30, 52, 8) + col(11, -30, 52, 8) + '<path d="M0 26V-12M-8-3H8" stroke="var(--dib)" stroke-width="5"/>' + col(-34, -30, 60, 11) + col(23, -30, 60, 11) + '<path d="M-41-42H41V-30H-41Z" fill="var(--pie)" stroke="var(--pie2)" stroke-width="3" stroke-linejoin="round"/><path d="M-48 40Q-40 27-22 30T22 30 48 40Z" fill="var(--pie2)"/>'
+def nota(): return f'<path d="M-10 18V-25L22-32V10" fill="none" stroke="{T}" stroke-width="6" stroke-linejoin="round"/><path d="M-10-14 22-21" stroke="{T}" stroke-width="7"/><ellipse cx="-19" cy="19" rx="12" ry="9" fill="{T}"/><ellipse cx="13" cy="12" rx="12" ry="9" fill="{T}"/>'
 def bandera(): return '<path d="M-26 44V-46" stroke="var(--dib)" stroke-width="6" stroke-linecap="round"/>' + ''.join(f'<path d="M-23 {y}q17-9 34 0t34 0v{h}q-17 9-34 0t-34 0z" fill="{c}"/>' for y, h, c in ((-43, 12, '#c8102e'), (-31, 23, '#ffc400'), (-8, 12, '#c8102e')))
 def bolsa(): return f'<path d="M-24-12H24L29 30H-29Z" fill="{T}"/><path d="M-12-8V-18A12 12 0 0 1 12-18V-8" fill="none" stroke="{T}" stroke-width="6"/>'
 def tienda(): return f'<path d="M0-27 34 27H-34Z" fill="{T}"/><path d="M0-4 13 27H-13Z" fill="{G}"/>'
@@ -51,9 +59,9 @@ def grande(): return f'<rect x="-25" y="-19" width="50" height="38" rx="4" fill=
 def ucav(): return f'<path d="M0-24 38-8 0 8-38-8Z" fill="{T}"/><path d="M-20 4V17Q0 30 20 17V4L0 13Z" fill="{T}"/><path d="M33-6V16" stroke="{T}" stroke-width="5" stroke-linecap="round"/>'
 
 SITIOS = [
-    (lienzo, 500, 1180, 'Lienzo Norte', 0, 62, 'middle'), (plaza, 1010, 1610, 'El Chico', 28, 9, 'start'), (grande, 1482, 1745, 'El Grande', 36, 9, 'start'), (bandera, 2812, 925, 'Rotonda|Bandera de España', 0, -86, 'middle'),
+    (lienzo, 510, 1175, 'Lienzo Norte', 0, 66, 'middle'), (postes, 305, 1180, 'Los Cuatro|Postes', 0, 68, 'middle'), (nota, 3460, 790, 'Conservatorio', 0, 58, 'middle'), (plaza, 1010, 1610, 'El Chico', 28, 9, 'start'), (grande, 1482, 1745, 'El Grande', 36, 9, 'start'), (bandera, 2812, 925, 'Rotonda|Bandera de España', 0, -86, 'middle'),
     (bolsa, 4010, 440, 'Carrefour|El Bulevar', 42, -2, 'start'), (tienda, 4165, 855, 'Decathlon', 44, 10, 'start'), (burger, 4165, 935, 'Burger King', 44, 10, 'start'),
-    (pato, 2850, 2380, 'Parque de|Los Patos', 0, 58, 'middle'), (toros, 800, 2768, '', 0, 0, 'middle'), (estadio, 925, 2765, 'Estadio', 48, 9, 'start'), (ucav, 700, 385, 'UCAV', 0, 54, 'middle'),
+    (pato, 2850, 2380, 'Parque de|Los Patos', 0, 58, 'middle'), (pato, 3100, 1095, 'Parque de|Las Hervencias', 0, 58, 'middle'), (toros, 800, 2768, '', 0, 0, 'middle'), (estadio, 925, 2765, 'Estadio', 48, 9, 'start'), (ucav, 700, 385, 'UCAV', 0, 54, 'middle'),
 ]
 # rótulos sueltos: x, y, texto, giro, color
 SUELTOS = [(405, 1300, 'Río Adaja', -90, 'var(--riot)'), (3300, 3338, 'Río Chico', 0, 'var(--riot)'), (1700, 2798, 'Río Chico', 0, 'var(--riot)'), (312, 2752, 'El Soto', -45, 'var(--vert)'), (553, 930, 'Camino de Fuentes Claras', -90, 'var(--cam2)'), (3420, 1722, 'Vía del tren a Madrid', 0, 'var(--sua)'), (1186, 215, 'A Salamanca', -90, 'var(--sua)'), (1546, 215, 'A Medina', -90, 'var(--sua)'), (2275, 1405, 'San Antonio', 0, 'var(--vert)')]
@@ -69,7 +77,7 @@ def cajas():
 
 def fondo():
     p = lambda P, c, w, x='': f'<path d="{curva(P)}" fill="none" stroke="{c}" stroke-width="{w}" {x}/>'; o = p(SOTO, 'var(--ver)', 200, 'stroke-linecap="round"') + p(ADAJA, 'var(--rio)', 44) + p(CHICO, 'var(--rio)', 26)
-    o += '<path d="M2160 1385L2230 1295H2290L2360 1385V1445H2160Z" fill="var(--ver)"/><path d="M2740 2330Q2740 2300 2770 2300H2960L3020 2360Q3000 2470 2890 2480H2780Q2740 2480 2740 2440Z" fill="var(--ver)"/>'
+    o += '<path d="M2160 1385L2230 1295H2290L2360 1385V1445H2160Z" fill="var(--ver)"/><path d="M2740 2330Q2740 2300 2770 2300H2960L3020 2360Q3000 2470 2890 2480H2780Q2740 2480 2740 2440Z" fill="var(--ver)"/><path d="M2990 1035H3190Q3215 1035 3215 1060V1155Q3215 1190 3180 1190H3030L2970 1130V1055Q2970 1035 2990 1035Z" fill="var(--ver)"/>'
     o += p(FUENTES, 'var(--cam)', 9, 'stroke-dasharray="3 15" stroke-linecap="round"') + p(N403, 'var(--car2)', 40) + p(N403, 'var(--car)', 34)
     for P in VIAS: o += p(P, 'var(--via)', 13)
     for P in VIAS: o += p(P, 'var(--pap)', 7, 'stroke-dasharray="17 17"')
