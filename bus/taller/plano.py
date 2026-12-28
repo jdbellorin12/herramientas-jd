@@ -3,24 +3,25 @@
 en las paradas de una sola línea, círculo donde coinciden varias y rótulo negro en las cabeceras.
 
 Los TRAMOS están puestos a mano siguiendo la geografía, con el centro ampliado. Las líneas de cada parada salen de red.json.
-Los nombres se colocan solos, buscando que no toquen nada; si alguno toca, el programa lo dice.
+Lo del fondo (ríos, vías, muralla, sitios) está en plano_fondo.py. Los nombres se colocan solos, buscando que no toquen nada; si alguno toca, el programa lo dice.
 
 En los TRAMOS, un punto deja libre el carril de una línea que se ha separado.
 
 Uso: python3 bus/taller/plano.py. Se para si un nombre no es una parada de verdad y avisa de las paradas que faltan.
 """
 import html, json, math, os, random, re, unicodedata
+from plano_fondo import cajas, fondo
 
 AQUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RED = json.load(open(os.path.join(AQUI, 'red.json')))
-COL = {'1': '#ED1C24', '2': '#00A550', '3': '#2E3092', '4': '#F58326', '5': '#A54686', '6': '#EC008B', '11': '#804000'}
+COL = {'1': '#ED1C24', '2': '#00A550', '3': '#2E3092', '4': '#F58326', '5': '#A54686', '6': '#EC008B', 'B': '#804000'}  # B es la 11: una letra por línea en los TRAMOS
 # lw, grosor de línea; SEP, distancia entre líneas en paralelo; FS, letra
 LW, SEP, FS, FB = 14, 17, 27, 29
 llano = lambda t: re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode()).strip()
 NOM, LIN = {}, {}
 for q in RED['paradas']: NOM.setdefault(llano(q['n']), []).append(q['id'])
 for r in RED['rutas']:
-    for i in r['st']: LIN.setdefault(i, set()).add(r['l'])
+    for i in r['st']: LIN.setdefault(i, set()).add('B' if r['l'] == '11' else r['l'])
 
 # ancho de cada letra de Overpass, en centésimas del tamaño (peso 600)
 ANCHO = {c: w for w, cs in {27: 'ijíI|', 28: 'l', 24: ' .,', 35: 'f', 41: 'r', 39: 't', 48: 's', 53: 'czk', 87: 'm', 74: 'w', 51: '/'}.items() for c in cs}
@@ -30,66 +31,68 @@ def ancho(t, fs, b=0): return sum(ANCHO.get(c, 87 if c == 'M' else 66 if c.isupp
 SV, PE, SN, ES = (1400, 1500), (2500, 1360), (760, 2080), (4420, 460)
 T = {
     # centro
-    'plaza': ([SV, (1740, 1500)], '241'), 'bajada': ([(1740, 1500), (1980, 1740)], '.41'), 'tronco': ([(1980, 1740), (2300, 1740), (2500, 1540), PE], '41635'),
-    'recreo': ([(1740, 1500), (2000, 1500), (2480, 1980)], '2..'), 'hornos': ([(2480, 1980), (2540, 2040)], '253'), 'defensa': ([(1980, 1740), (1980, 1880)], '536'), 'roque': ([(1980, 1880), (2080, 1980), (2480, 1980)], '.53'),
-    'madrid0': ([SV, (1600, 1300)], '42'), 'madrid1': ([(1600, 1300), (1820, 1300)], '5342'), 'madrid2': ([(1820, 1300), (2040, 1300)], '53.2'), 'santateresa': ([(2040, 1300), (2100, 1300), (2200, 1200), (2340, 1200), PE], '53..'),
+    'plaza': ([SV, (1740, 1500)], 'B241'), 'bajada': ([(1740, 1500), (1980, 1740)], '..41'), 'tronco': ([(1980, 1740), (2300, 1740), (2500, 1540), PE], '41635'),
+    'recreo': ([(1740, 1500), (2000, 1500)], 'B2..'), 'aneja': ([(2000, 1500), (2480, 1980)], '2..'), 'portugal': ([(2000, 1500), (2340, 1500), (2480, 1360), PE], 'B...'), 'hornos': ([(2480, 1980), (2540, 2040)], '253'), 'defensa': ([(1980, 1740), (1980, 1880)], '536'), 'roque': ([(1980, 1880), (2080, 1980), (2480, 1980)], '.53'),
+    'madrid0': ([SV, (1560, 1340)], '4B2'), 'madrid00': ([(1560, 1340), (1600, 1300)], '4.2'), 'madrid1': ([(1600, 1300), (1820, 1300)], '5342'), 'madrid2': ([(1820, 1300), (2040, 1300)], '53.2'), 'santateresa': ([(2040, 1300), (2100, 1300), (2200, 1200), (2340, 1200), PE], '53..'),
     # este
-    'jc1': ([PE, (2900, 960), (3180, 960)], '6135.'), 'jc2': ([(3180, 960), (3660, 960)], '.135.'), 'jc3': ([(3660, 960), (3920, 960), (4070, 810)], '6135.'), 'jc4': ([(4070, 810), ES], '61354'),
+    'jc0': ([PE, (2800, 1060)], 'B6135.'), 'jc1': ([(2800, 1060), (2900, 960), (3180, 960)], '.6135.'), 'jc2': ([(3180, 960), (3660, 960)], '..135.'), 'jc3': ([(3660, 960), (3920, 960), (4070, 810)], '.6135.'), 'jc4': ([(4070, 810), ES], '.61354'),
     'campo': ([(3180, 960), (3180, 640), (3240, 580), (3600, 580)], '6'), 'caceres': ([(3600, 580), (3600, 900), (3660, 960)], '6'), 'patrimonio': ([(3600, 580), (3880, 300), (4420, 300), ES], '6'),
     'sur4': ([PE, (2640, 1500), (3130, 1500), (3250, 1380), (3990, 1380), (4070, 1300), (4070, 1180)], '4'), 'calcuta': ([(4070, 1180), (4070, 810)], '4'), 'veredas': ([(4070, 1180), (4420, 1180), (4420, 700), (4300, 580)], '4'),
     # norte
-    'francisco': ([(1560, 1340), (1560, 900)], '4'), 'zamora': ([(1560, 900), (1400, 740), (1400, 700)], '42'), 'cozuelo': ([(1560, 900), (1820, 900)], '24'), 'valsordo': ([(1820, 900), (1820, 1300)], '24'), 'valero': ([(1820, 900), (2040, 900), (2040, 1300)], '2.'),
-    'pinar': ([(1400, 700), (1400, 480), (1640, 240), (1760, 240), (1980, 460), (2280, 460), (2500, 240)], '4'), 'universidad': ([(1400, 700), (1260, 560), (960, 560), (700, 300)], '2'), 'mayoral': ([(960, 560), (960, 740), (1020, 800), (1300, 800), (1400, 700)], '2'),
+    'francisco': ([(1560, 1340), (1560, 990)], '4B'), 'francisco2': ([(1560, 990), (1560, 900)], '4.'), 'zamora': ([(1560, 900), (1400, 740), (1400, 700)], '42'), 'cozuelo': ([(1560, 900), (1820, 900)], '24'), 'valsordo': ([(1820, 900), (1820, 1300)], '24'), 'valero': ([(1820, 900), (2040, 900), (2040, 1300)], '2.'),
+    'cementerio': ([(1400, 700), (1400, 480), (1640, 240), (1980, 240), (2200, 460)], '4'), 'pinar': ([(2200, 460), (2460, 460), (2680, 240)], '4B'), 'n403': ([(2200, 460), (2800, 1060)], 'B'), 'universidad': ([(1400, 700), (1260, 560), (960, 560), (700, 300)], '2'), 'mayoral': ([(960, 560), (960, 740), (1020, 800), (1300, 800), (1400, 700)], '2'),
     # oeste
-    'visitantes': ([(640, 1240), (640, 1180), (720, 1100), (880, 1100), (1080, 1300), (1600, 1300)], '53..'), 'adaja': ([(480, 1540), (480, 1400), (640, 1240)], '531'), 'carmen': ([(640, 1240), (720, 1240), (860, 1380), (1280, 1380), SV], '1'),
-    'ronda': ([(480, 1540), (480, 1760), (600, 1880)], '135'), 'teso': ([(600, 1880), (760, 2040), SN], '135'), 'santa': ([(1200, 1880), (600, 1880)], '1'), 'segundo': ([SV, (1400, 1820), (1340, 1880), (1200, 1880)], '1'),
+    'visitantes': ([(640, 1240), (640, 1180), (720, 1100), (880, 1100), (1080, 1300), (1600, 1300)], '53..'), 'adaja': ([(480, 1540), (480, 1400), (640, 1240)], '531B'), 'carmen': ([(640, 1240), (720, 1240), (860, 1380), (1280, 1380), SV], '1B'),
+    'ronda': ([(480, 1540), (480, 1760), (600, 1880)], 'B135'), 'teso': ([(600, 1880), (760, 2040), SN], 'B135'), 'santa': ([(1200, 1880), (600, 1880)], '1'), 'segundo': ([SV, (1400, 1820), (1340, 1880), (1200, 1880)], '1'),
     'rafaela': ([SN, (760, 2120), (840, 2200), (1060, 2200), (1060, 2380), (1200, 2380)], '13'), 'gallego': ([(1200, 2380), (1200, 1880)], '1'), 'jp0': ([(1200, 2380), (1200, 2560), (1240, 2600)], '3'), 'donantes': ([SN, (760, 2500), (860, 2600), (1240, 2600)], '5'),
+    'aldea': ([SN, (640, 2200), (640, 2690), (180, 3150)], 'B'),
     # sur
     'jp1': ([(1240, 2600), (1300, 2600)], '3.5'), 'jp2': ([(1300, 2600), (1500, 2600)], '365'), 'jp3': ([(1500, 2600), (1660, 2600)], '635'), 'anillo': ([(1660, 2600), (2940, 2600), (3240, 2300), (3240, 2240), (3140, 2140), (2640, 2140), (2540, 2040)], '235'),
     'barco': ([(1980, 1880), (1820, 2040)], '6'), 'suroeste': ([(1820, 2040), (1500, 2360), (1500, 2600)], '6'), 'tomas': ([(1820, 2040), (2040, 2260)], '6'), 'provincial': ([(2040, 2260), (1660, 2260), (1660, 2600)], '26'), 'madrigal': ([(2040, 2260), (2480, 2260), (2540, 2200), (2540, 2040)], '.2'),
-    'toros': ([(1300, 2600), (1100, 2800), (900, 2800), (900, 2880), (1060, 3040), (1060, 3160), (1400, 3160)], '6'), 'magnolia': ([(1400, 3160), (1600, 3160), (1600, 3360), (1860, 3360), (1860, 3160)], '6'), 'decanos': ([(1860, 3160), (1860, 3420), (1800, 3480), (1720, 3480), (1400, 3160)], '6'),
+    'toros': ([(1300, 2600), (1060, 2840), (860, 2840), (860, 2900), (1060, 3100), (1120, 3160), (1400, 3160)], '6'), 'magnolia': ([(1400, 3160), (1600, 3160), (1600, 3360), (1860, 3360), (1860, 3160)], '6'), 'decanos': ([(1860, 3160), (1860, 3420), (1800, 3480), (1720, 3480), (1400, 3160)], '6'),
     'siempreviva': ([(1860, 3160), (2080, 3160), (2360, 2880)], '6'), 'igualdad': ([(2360, 2880), (2560, 3080), (2720, 3080), (2960, 2840), (2820, 2700), (2400, 2700), (2360, 2740), (2360, 2880)], '6'),
 }
 # recorrido de cada línea, en trozos seguidos; - es el tramo al revés
 VIAS = {
-    '1': ['segundo santa teso', 'plaza bajada tronco jc1 jc2 jc3 jc4', 'santa -ronda adaja carmen', 'teso rafaela gallego'],
-    '2': ['-universidad -zamora cozuelo valsordo -madrid1 -madrid0', 'plaza recreo hornos -anillo -provincial madrigal -hornos', 'mayoral', '-zamora cozuelo valero -madrid2', 'madrid0 madrid1 madrid2 -valero'],
-    '3': ['-jc4 -jc3 -jc2 -jc1 -santateresa -madrid2 -madrid1 -visitantes -adaja ronda teso rafaela jp0 jp1 jp2 jp3 anillo -hornos -roque -defensa tronco jc1 jc2'],
-    '4': ['-pinar -zamora cozuelo valsordo -madrid1 -madrid0', 'madrid0 francisco cozuelo', '-pinar -zamora -francisco', 'plaza bajada tronco sur4 calcuta jc4', 'sur4 veredas jc4'],
-    '5': ['jc1 jc2 jc3 jc4', '-jc2 -jc1 -tronco defensa roque hornos -anillo -jp3 -jp2 -jp1 -donantes -teso -ronda adaja visitantes madrid1 madrid2 santateresa jc1 jc2'],
-    '6': ['-patrimonio -campo -jc1 -tronco defensa barco suroeste -jp2 toros magnolia siempreviva igualdad', '-jc4 -jc3 -caceres -campo -jc1', 'toros -decanos siempreviva', 'jp2 jp3 -provincial -tomas -barco -defensa tronco'],
+    '1': ['segundo santa teso', 'plaza bajada tronco jc0 jc1 jc2 jc3 jc4', 'santa -ronda adaja carmen', 'teso rafaela gallego'],
+    '2': ['-universidad -zamora cozuelo valsordo -madrid1 -madrid00 -madrid0', 'plaza recreo aneja hornos -anillo -provincial madrigal -hornos', 'mayoral', '-zamora cozuelo valero -madrid2', 'madrid0 madrid00 madrid1 madrid2 -valero'],
+    '3': ['-jc4 -jc3 -jc2 -jc1 -jc0 -santateresa -madrid2 -madrid1 -visitantes -adaja ronda teso rafaela jp0 jp1 jp2 jp3 anillo -hornos -roque -defensa tronco jc0 jc1 jc2'],
+    '4': ['-pinar -cementerio -zamora cozuelo valsordo -madrid1 -madrid00 -madrid0', 'madrid0 francisco francisco2 cozuelo', '-pinar -cementerio -zamora -francisco2', 'plaza bajada tronco sur4 calcuta jc4', 'sur4 veredas jc4'],
+    '5': ['jc0 jc1 jc2 jc3 jc4', '-jc2 -jc1 -jc0 -tronco defensa roque hornos -anillo -jp3 -jp2 -jp1 -donantes -teso -ronda adaja visitantes madrid1 madrid2 santateresa jc0 jc1 jc2'],
+    '6': ['-patrimonio -campo -jc1 -jc0 -tronco defensa barco suroeste -jp2 toros magnolia siempreviva igualdad', '-jc4 -jc3 -caceres -campo -jc1 -jc0', 'toros -decanos siempreviva', 'jp2 jp3 -provincial -tomas -barco -defensa tronco'],
+    'B': ['-pinar n403 -jc0 -portugal -recreo -plaza', '-carmen -adaja ronda teso aldea', 'madrid0 francisco'],
 }
 
 # --- Paradas: tramo, punto, rótulo (| parte la línea), y nombres de red.json si no son el del rótulo
-#     B: nombre en negrita; una lista detrás fija el lado: d, i, a (arriba), b (abajo), ad, ai, bd, bi
+#     B: nombre en negrita; detrás se puede fijar el lado: d, i, a (arriba), b (abajo) o ad (arriba, hacia la derecha)
 B = 1
 PAR = [
-    ('plaza', (1560, 1500), 'Colegio|Santa Teresa', 0), ('plaza', (1730, 1500), 'Plaza|de Salamanca', B), ('tronco', (1990, 1740), 'Santa Ana', B), ('tronco', (2140, 1740), 'Subdelegación del Gobierno', 0), ('tronco', (2370, 1670), 'Centro de salud Estación', 0), ('tronco', (2500, 1480), 'RENFE', B),
-    ('recreo', (1920, 1500), 'Jardín del Recreo', 0), ('recreo', (2330, 1830), 'Colegio La Aneja', 0), ('recreo', (2420, 1920), 'ICM', 0), ('hornos', (2524, 2024), 'Hornos Caleros', B, 'd'), ('defensa', (1980, 1840), 'Delegación de Defensa', 0), ('roque', (2180, 1980), 'San Roque', 0), ('roque', (2350, 1980), 'Alfonso|de Montalvo', 0, 'b'),
+    ('plaza', (1570, 1500), 'Colegio|Santa Teresa', 0, 'b'), ('plaza', (1700, 1500), 'Plaza de Salamanca', B, 'ad'), ('tronco', (1990, 1740), 'Santa Ana', B), ('tronco', (2140, 1740), 'Subdelegación del Gobierno', 0), ('tronco', (2370, 1670), 'Centro de salud|Estación', 0, 'd'), ('tronco', (2500, 1512), 'RENFE', B, 'i'),
+    ('recreo', (1920, 1500), 'Jardín del Recreo', 0), ('aneja', (2330, 1830), 'Colegio La Aneja', 0), ('aneja', (2420, 1920), 'ICM', 0), ('hornos', (2524, 2024), 'Hornos Caleros', B, 'd'), ('defensa', (1980, 1840), 'Delegación de Defensa', 0), ('roque', (2180, 1980), 'San Roque', 0), ('roque', (2350, 1980), 'Alfonso|de Montalvo', 0, 'b'),
     ('madrid1', (1725, 1300), 'Avenida de Madrid /|Julio Jiménez', 0), ('madrid2', (1930, 1300), 'San Pedro Bautista', 0), ('santateresa', (2270, 1200), 'Hospital Santa Teresa', 0),
-    ('jc1', (2720, 1140), 'Estación de Autobuses /|Carretera de Valladolid', B, 'd'), ('jc2', (3300, 960), 'Avenida|Juan Carlos I', B, 'a'), ('jc2', (3435, 960), 'Puerto del Pico', 0), ('jc2', (3560, 960), 'La Alondra /|Urbanización|Las Hervencias', 0, 'b'), ('jc3', (3780, 960), 'Obras Públicas', 0, 'a'), ('jc3', (4020, 860), 'Hospital Nuestra Señora|de Sonsoles', B, 'i'), ('jc4', (4160, 720), 'Ciudad de Ávila /|Glorieta Teresa de Calcuta', 0),
+    ('jc0', (2690, 1170), 'Estación|de Autobuses', B, 'd'), ('jc0', (2752, 1108), 'Carretera|de Valladolid', 0, 'i'), ('jc2', (3300, 960), 'Avenida|Juan Carlos I', B, 'a'), ('jc2', (3435, 960), 'Puerto del Pico', 0), ('jc2', (3560, 960), 'La Alondra /|Urbanización|Las Hervencias', 0, 'b'), ('jc3', (3780, 960), 'Obras Públicas', 0, 'a'), ('jc3', (4020, 860), 'Hospital Nuestra Señora|de Sonsoles', B, 'i'), ('jc4', (4160, 720), 'Ciudad de Ávila /|Glorieta Teresa de Calcuta', 0),
     ('campo', (3180, 860), 'Campo Azálvaro', 0), ('campo', (3180, 740), 'Castilla y León', 0), ('campo', (3340, 580), 'Vereda del Esquileo', 0), ('campo', (3550, 580), 'Ciudad de Cáceres', 0), ('caceres', (3600, 740), 'Cáceres', 0), ('patrimonio', (3740, 440), 'Urgencias Hospital de Sonsoles', 0), ('patrimonio', (4040, 300), 'Patrimonio de la Humanidad', 0), ('patrimonio', (4270, 300), 'Cordel de las Moruchas', 0),
     ('sur4', (2790, 1500), 'José Luis Arangúren', 0), ('sur4', (3040, 1500), 'Eduardo Ruiz Ayúcar', 0), ('sur4', (3330, 1380), 'Cantero Juan Aguirre', 0), ('sur4', (3590, 1380), 'Málaga / Bélgica', 0), ('sur4', (3830, 1380), 'Carretera del Espinar', 0), ('sur4', (4070, 1250), 'Países Bajos', 0), ('calcuta', (4070, 1000), 'Teresa de Calcuta', 0), ('veredas', (4420, 1050), 'Antonio Veredas', 0), ('veredas', (4420, 800), 'Gloria Fuertes', 0),
     ('francisco', (1560, 1150), 'Fray Luis|de San José', 0), ('francisco', (1560, 990), 'San Francisco', 0), ('zamora', (1495, 835), 'Zamora', 0), ('cozuelo', (1680, 900), 'Cozuelo', 0), ('valero', (1930, 900), 'Avenida de la Inmaculada', 0), ('valero', (2040, 1100), 'Luis Valero', 0), ('valsordo', (1820, 1000), 'Virgen de Valsordo', 0), ('valsordo', (1820, 1100), 'Sagrada Familia', 0), ('valsordo', (1820, 1200), 'Virgen de Covadonga', 0),
-    ('pinar', (1700, 240), 'Carretera del Cementerio', 0), ('pinar', (2050, 460), 'Parque Bomberos', 0), ('pinar', (2210, 460), 'Río Pisuerga', 0), ('pinar', (2390, 350), 'Vivero de Empresas', 0), ('universidad', (1110, 560), 'Centro de Formación', 0), ('mayoral', (960, 640), 'Arroyo Vacas', 0), ('mayoral', (990, 770), 'José Mayoral', 0), ('mayoral', (1170, 800), 'Paseo de la Encarnación', 0),
+    ('cementerio', (1800, 240), 'Carretera del Cementerio', 0), ('pinar', (2290, 460), 'Parque|Bomberos', 0, 'a'), ('pinar', (2425, 460), 'Río|Pisuerga', 0, 'a'), ('pinar', (2570, 350), 'Vivero de Empresas', 0), ('universidad', (1110, 560), 'Centro de Formación', 0), ('mayoral', (960, 640), 'Arroyo Vacas', 0), ('mayoral', (990, 770), 'José Mayoral', 0), ('mayoral', (1170, 800), 'Paseo de la Encarnación', 0),
     ('visitantes', (1190, 1300), 'Centro de Recepción|de Visitantes', B, 'a'), ('visitantes', (940, 1160), 'Cardeñosa', 0), ('visitantes', (770, 1100), 'Santa María de la Cabeza', 0), ('ronda', (480, 1560), 'Puente|Adaja', B, 'd'), ('carmen', (1100, 1380), 'Puerta del Carmen', 0),
-    ('teso', (690, 1970), 'Teso Hospital Viejo', 0), ('santa', (690, 1880), 'Paseo del Rastro', 0), ('santa', (870, 1880), 'Puerta de la Santa', 0), ('santa', (1050, 1880), 'Puerta del Rastro', 0), ('segundo', (1290, 1880), 'Bajada Peregrino', 0), ('segundo', (1400, 1680), 'San Segundo', 0),
+    ('teso', (690, 1970), 'Teso Hospital Viejo', 0), ('santa', (740, 1880), 'Paseo del Rastro', 0), ('santa', (890, 1880), 'Puerta de la Santa', 0), ('santa', (1050, 1880), 'Puerta del Rastro', 0), ('segundo', (1290, 1880), 'Bajada Peregrino', 0), ('segundo', (1400, 1680), 'San Segundo', 0),
     ('rafaela', (950, 2200), 'Burgohondo', 0), ('rafaela', (1130, 2380), 'Rafaela de Antonio', 0), ('gallego', (1200, 2160), 'Nuestra Señora|de Sonsoles', 0), ('gallego', (1200, 2030), 'Francisco Gallego', 0), ('donantes', (760, 2310), 'Glorieta de|los Donantes', 0, 'd'),
     ('jp2', (1365, 2600), 'Plaza del|Descubrimiento', 0, 'a'), ('jp2', (1455, 2600), 'Avenida|Juan Pablo II', 0, 'b'), ('anillo', (1740, 2600), 'Centro Residencial Infantas', 0), ('anillo', (1920, 2600), 'El Dintel', 0), ('anillo', (2090, 2600), 'Teniente Muñoz Castellanos', 0), ('anillo', (2320, 2600), 'Ciudad Deportiva /|José Bachiller', 0), ('anillo', (2530, 2600), 'Avenida de la Juventud', 0), ('anillo', (2740, 2600), 'Vereda de las Mozas', 0),
     ('anillo', (3000, 2540), 'Glorieta Vereda|de las Mozas', 0), ('anillo', (3120, 2420), 'Jardín de la Universidad', 0), ('anillo', (3240, 2270), 'Parque Escorial', 0), ('anillo', (3080, 2140), 'Universidad Politécnica /|Carretera del Escorial', 0), ('anillo', (2900, 2140), 'Fuente de la Alpargata', 0), ('anillo', (2730, 2140), 'La Calera', 0),
     ('barco', (1890, 1970), 'San Pedro del Barco', 0), ('suroeste', (1700, 2160), 'Jesús del Gran Poder', 0), ('suroeste', (1580, 2280), 'Doctor Jesús Galán', 0), ('suroeste', (1500, 2440), 'Centro de Salud|Ávila Suroeste', 0), ('tomas', (1930, 2150), 'Paseo Santo Tomás', 0), ('provincial', (1790, 2260), 'Hospital Provincial', B, 'a'), ('provincial', (1980, 2260), 'Plaza de Granada', 0, 'b'), ('provincial', (1660, 2430), 'Perpetuo Socorro', 0), ('madrigal', (2300, 2260), 'Madrigal', 0), ('madrigal', (2540, 2160), 'Escuela Universitaria|de Educación', 0),
-    ('toros', (1200, 2700), 'Puente Sancti Spiritu', 0), ('toros', (1010, 2800), 'Plaza de Toros', 0), ('toros', (900, 2850), 'Padilla', 0), ('toros', (980, 2960), 'Maceros', 0), ('toros', (1060, 3110), 'Polideportivo|Carlos Sastre', 0), ('toros', (1190, 3160), 'Ana de San Bartolomé', 0, 'b'), ('toros', (1270, 3160), 'El Cobijo', 0, 'a'), ('toros', (1380, 3160), 'Calle Calvo Sotelo', 0),
+    ('toros', (1200, 2700), 'Puente Sancti Spiritu', 0), ('toros', (950, 2840), 'Plaza de Toros', 0, 'b'), ('toros', (860, 2885), 'Padilla', 0), ('toros', (960, 3000), 'Maceros', 0), ('toros', (1085, 3125), 'Polideportivo|Carlos Sastre', 0), ('toros', (1190, 3160), 'Ana de San Bartolomé', 0, 'b'), ('toros', (1270, 3160), 'El Cobijo', 0, 'a'), ('toros', (1380, 3160), 'Calle Calvo Sotelo', 0),
     ('magnolia', (1520, 3160), 'Derechos Humanos', 0), ('magnolia', (1600, 3270), 'Caléndula', 0), ('magnolia', (1730, 3360), 'Magnolia', 0), ('siempreviva', (1900, 3160), 'Gardenia', 0), ('decanos', (1860, 3270), 'Madreperla', 0), ('decanos', (1760, 3480), 'Residencia Decanos', 0), ('decanos', (1480, 3240), 'Carretera de Sonsoles', 0),
     ('siempreviva', (2010, 3160), 'Siempreviva', 0), ('siempreviva', (2260, 2980), 'Puente de la Sanguijuela', 0), ('igualdad', (2900, 2900), 'Víctimas del Terrorismo', 0), ('igualdad', (2880, 2760), 'Joaquín Rodrigo', 0), ('igualdad', (2560, 2700), 'Don Jesús Jiménez', 0),
 ]
 ALIAS = {'Centro de Formación': ['Centro de Formación Junta CyL'], 'Hospital Nuestra Señora de Sonsoles': ['Hospital Nuestra Señora de Sonsoles'], 'Avenida de Madrid / Julio Jiménez': ['Avenida de Madrid', 'Julio Jiménez'], 'Centro Universitario': ['Centro Universitario'], 'Escuela Universitaria de Educación': ['Escuela Universitaria de Educación'], 'Cordel de las Moruchas': ['Cordel de las Moruchas']}
 # rótulos negros: parada, centro del rótulo, texto, líneas que empiezan ahí
-CAB = [(SV, SV, 'San|Vicente', '', 'San Vicente'), (PE, PE, 'Puente de|la Estación', '', 'Puente de la Estación'), (SN, SN, 'San Nicolás', '1', 'San Nicolás'), (ES, ES, 'Escuela|de Policía', '146', 'Escuela de Policía'), ((1400, 690), (1400, 690), 'Camino Viejo|del Cementerio', '', 'Camino Viejo del Cementerio'), ((700, 300), (700, 280), 'Centro|Universitario', '2', 'Centro Universitario'), ((2500, 240), (2540, 230), 'El Pinar', '4', 'El Pinar'), ((2710, 3080), (2710, 3080), 'Igualdad', '6', 'Igualdad')]
-NUM = [('5', (560, 1320)), ('3', (1430, 1308)), ('1', (930, 1380)), ('2', (840, 440)), ('4', (1860, 340)), ('2', (2040, 1000)), ('4', (2700, 1500)), ('4', (4420, 930)), ('6', (3600, 660)), ('6', (3880, 300)), ('3', (2620, 2600)), ('5', (760, 2220)), ('2', (2470, 2269)), ('6', (1140, 2760)), ('6', (2110, 3130)), ('1', (1200, 2320)), ('1', (1400, 1590))]
-FLE = [((1400, 1760), 90), ((1200, 1960), -90), ((1210, 1380), 0), ((760, 2420), -90), ((1200, 2480), 90), ((960, 700), 90), ((1260, 800), 0), ((1230, 560), 180), ((2048, 1210), -90), ((1560, 1100), -90), ((4070, 1100), 90), ((4420, 1130), -90), ((3600, 820), -90), ((3780, 400), -45), ((4060, 300), 0), ((1600, 3210), 90), ((1660, 3360), 0), ((1660, 3420), -135), ((2460, 2980), 45), ((2700, 2700), 180), ((2390, 2268), 0), ((1980, 2200), -135), ((1500, 2530), 90)]
+CAB = [(SV, SV, 'San|Vicente', '', 'San Vicente'), (PE, PE, 'Puente de|la Estación', '', 'Puente de la Estación'), (SN, SN, 'San Nicolás', '1B', 'San Nicolás'), (ES, ES, 'Escuela|de Policía', '146', 'Escuela de Policía'), ((1400, 690), (1400, 690), 'Camino Viejo|del Cementerio', '', 'Camino Viejo del Cementerio'), ((700, 300), (700, 280), 'Centro|Universitario', '2', 'Centro Universitario'), ((2680, 240), (2720, 230), 'El Pinar', '4B', 'El Pinar'), ((2710, 3080), (2710, 3080), 'Igualdad', '6', 'Igualdad')]
+NUM = [('5', (560, 1320)), ('3', (1430, 1308)), ('1', (930, 1380)), ('2', (840, 440)), ('4', (2090, 350)), ('2', (2040, 1000)), ('4', (2700, 1500)), ('4', (4420, 930)), ('6', (3600, 660)), ('6', (3880, 300)), ('3', (2620, 2600)), ('5', (760, 2220)), ('2', (2470, 2269)), ('6', (1130, 2770)), ('6', (2110, 3130)), ('1', (1200, 2320)), ('1', (1400, 1590)), ('B', (640, 2400)), ('B', (2520, 780)), ('B', (2160, 1492)), ('B', (1568, 1070))]
+FLE = [((1400, 1760), 90), ((1200, 1960), -90), ((1210, 1380), 0), ((760, 2420), -90), ((1200, 2480), 90), ((960, 700), 90), ((1260, 800), 0), ((1230, 560), 180), ((2048, 1210), -90), ((1551, 1250), -90), ((4070, 1100), 90), ((4420, 1130), -90), ((3600, 820), -90), ((3780, 400), -45), ((4060, 300), 0), ((1600, 3210), 90), ((1660, 3360), 0), ((1660, 3420), -135), ((2460, 2980), 45), ((2700, 2700), 180), ((2390, 2268), 0), ((1980, 2200), -135), ((1500, 2530), 90)]
 
 class Plano:
-    W0, H0, W, H = 300, 130, 4400, 3470
+    W0, H0, W, H = 220, 130, 4400, 3440
     def __init__(s): s.off = {}; s.seg = []; s.pun = []; s.rot = []; s.cajas = []; s.puestas = set(); s.hits = []; s.sal = {l: [] for l in COL}
     def desv(s, t, l): L = T[t][1]; return (L.index(l) - (len(L) - 1) / 2) * SEP
     def une(s, l, via):
@@ -137,18 +140,18 @@ class Plano:
             for L, c in V:
                 w, H = max(ancho(t, fs, q['b']) for t in L), h * len(L)
                 for lado, X, Y in ((('d', x + 7, y - H / 2), ('i', x - 7 - w, y - H / 2)) if abs(v[0]) > .9 else (('a', x - w / 2, y - H - 3), ('b', x - w / 2, y + 3)) if abs(v[1]) > .9 else (('d', x + 4, y - H * (.32 if v[1] > 0 else .68)), ('i', x - 4 - w, y - H * (.32 if v[1] > 0 else .68)))):
-                    if (lado == 'd' and v[0] < 0) or (lado == 'i' and v[0] > 0) or (lado == 'a' and v[1] > 0) or (lado == 'b' and v[1] < 0) or (q['lado'] and q['lado'] != lado): continue
-                    for dx in ((0,) if lado in 'di' else (0, w / 2 - 14, 14 - w / 2, w / 4, -w / 4)): C.append([c + (1.5 if dx else 0) + (0 if resto < 1 else 20 if una else 2), X + dx, Y, lado, L, (X + dx, Y, X + dx + w, Y + H), (x, y), w])
+                    if (lado == 'd' and v[0] < 0) or (lado == 'i' and v[0] > 0) or (lado == 'a' and v[1] > 0) or (lado == 'b' and v[1] < 0) or (q['lado'] and q['lado'][0] != lado): continue
+                    for dx in ((w / 2 - 14,) if q['lado'] == 'ad' else (0,) if lado in 'di' else (0, w / 2 - 14, 14 - w / 2, w / 4, -w / 4)): C.append([c + (1.5 if dx else 0) + (0 if resto < 1 else 20 if una else 2), X + dx, Y, lado, L, (X + dx, Y, X + dx + w, Y + H), (x, y), w])
         return C
     def coloca(s):
         """Elige un sitio para cada nombre: primero sin tocar líneas, luego se van cambiando hasta que no se tocan entre ellos."""
-        fijas = [(x - w / 2 - 8, y - h / 2 - 8, x + w / 2 + 8, y + h / 2 + 8) for x, y, w, h in s.cajas] + [(x - 24, y - 24, x + 24, y + 24) for _, (x, y) in NUM]
+        fijas = [(x - w / 2 - 8, y - h / 2 - 8, x + w / 2 + 8, y + h / 2 + 8) for x, y, w, h in s.cajas] + cajas() + [(x - 24, y - 24, x + 24, y + 24) for _, (x, y) in NUM]
         pas = [(min(q['p0'][0], q['p1'][0]) - 14, min(q['p0'][1], q['p1'][1]) - 14, max(q['p0'][0], q['p1'][0]) + 14, max(q['p0'][1], q['p1'][1]) + 14) for q in s.pun]; K = []
         for i, q in enumerate(s.pun):
             C = s.candidatos(q)
             for c in C:
                 b = c[5]; c[0] += sum(30 for f in fijas if pisa(b, f, 0)) + sum(30 for j, f in enumerate(pas) if j != i and pisa(b, f, 4)) + sum(12 for a, z in s.seg if corta(a, z, b, (LW / 2 + 3) * (1 if a[0] == z[0] or abs(a[1] - z[1]) < 1 or abs(a[0] - z[0]) < 1 else .55)))
-                if c[3] in 'ab': c[0] += sum(9 for j, r in enumerate(s.pun) if j != i and abs(r['o'][1] - q['o'][1]) < 45 and b[0] - 26 < r['o'][0] < b[2] + 26)  # un nombre no se mete debajo de la parada de al lado
+                if c[3] in 'ab': c[0] += sum(15 for j, r in enumerate(s.pun) if j != i and abs(r['o'][1] - q['o'][1]) < 45 and b[0] - 26 < r['o'][0] < b[2] + 26)  # un nombre no se mete debajo de la parada de al lado
             C.sort(key=lambda c: c[0]); K.append(C[:60])
         rnd = random.Random(7); el = [0] * len(K); choque = lambda i, c: sum(22 if pisa(c[5], K[j][el[j]][5], 2) else 3 for j in range(len(K)) if j != i and pisa(c[5], K[j][el[j]][5], 12))
         for v in range(60):
@@ -159,15 +162,15 @@ class Plano:
             if not cambia: break
         s.rot = [K[i][el[i]] for i in range(len(K))]; mal = [(q['n'], round(c[0] + choque(i, c))) for i, (q, c) in enumerate(zip(s.pun, s.rot)) if c[0] + choque(i, c) >= 12]; print('nombres que tocan algo:', mal or 'ninguno')
     def svg(s):
-        tin, pap = 'var(--tin)', 'var(--pap)'; o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{s.W0} {s.H0} {s.W - s.W0 + 300} {s.H - s.H0 + 130}" font-family="Overpass,sans-serif">']; o.append(FONDO)
+        tin, pap = 'var(--tin)', 'var(--pap)'; o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{s.W0} {s.H0} {s.W - s.W0 + 300} {s.H - s.H0 + 130}" font-family="Overpass,sans-serif">']; o.append(fondo())
         o.append('<g stroke-linejoin="round" stroke-linecap="round" fill="none">')
-        for l in ('5', '3', '6', '4', '2', '1'): d = ''.join(s.curva(P) for P in s.sal[l]); o.append(f'<g data-l="{l}"><path d="{d}" stroke="{pap}" stroke-width="{LW + 5}"/><path d="{d}" stroke="{COL[l]}" stroke-width="{LW}"/></g>')
+        for l in ('B', '5', '3', '6', '4', '2', '1'): d = ''.join(s.curva(P) for P in s.sal[l]); o.append(f'<g data-l="{num.n.get(l, l)}"><path d="{d}" stroke="{pap}" stroke-width="{LW + 5}"/><path d="{d}" stroke="{COL[l]}" stroke-width="{LW}"/></g>')
         o.append('</g>'); ray = {}; pt = ''
         for q, c in zip(s.pun, s.rot):
             a, b = q['p0'], q['p1']
             if len(q['ls']) == 1: ray[q['ls'][0]] = ray.get(q['ls'][0], '') + f'M{a[0]:.0f} {a[1]:.0f}L{c[6][0]:.0f} {c[6][1]:.0f}'
             else: pt += f'M{a[0]:.1f} {a[1]:.1f}L{b[0] + .01:.1f} {b[1]:.1f}'
-        for l, d in ray.items(): o.append(f'<path data-l="{l}" d="{d}" stroke="{COL[l]}" stroke-width="11"/>')
+        for l, d in ray.items(): o.append(f'<path data-l="{num.n.get(l, l)}" d="{d}" stroke="{COL[l]}" stroke-width="11"/>')
         o.append(f'<g stroke-linecap="round" fill="none"><path d="{pt}" stroke="{tin}" stroke-width="27"/><path d="{pt}" stroke="{pap}" stroke-width="16"/></g>')
         for (x, y), g in FLE:
             if g is not None: o.append(f'<path transform="translate({x} {y}) rotate({g})" d="M-5-7 7 0-5 7z" fill="#fff"/>')
@@ -182,7 +185,8 @@ class Plano:
             for i, l in enumerate(ls): o.append(num(l, x + w / 2 - 26 - (len(ls) - 1 - i) * 42, y, .95))
         o.append(LEYENDA()); o += [f'<circle data-p="{i}" cx="{x:.0f}" cy="{y:.0f}" r="1" fill="none"/>' for i, x, y in s.hits]; return ''.join(o) + '</svg>'
 
-def num(l, x, y, k=1): w = 40 * k if len(l) < 2 else 54 * k; return f'<rect x="{x - w / 2:.0f}" y="{y - 20 * k:.0f}" width="{w:.0f}" height="{40 * k:.0f}" rx="5" fill="{COL[l]}" stroke="var(--pap)" stroke-width="3"/><text x="{x}" y="{y + 11 * k:.0f}" text-anchor="middle" font-size="{31 * k:.0f}" font-weight="900" fill="{"#000" if l == "4" else "#fff"}">{l}</text>'
+def num(l, x, y, k=1): l = num.n.get(l, l); w = 40 * k if len(l) < 2 else 50 * k; return f'<rect x="{x - w / 2:.0f}" y="{y - 20 * k:.0f}" width="{w:.0f}" height="{40 * k:.0f}" rx="5" fill="{COL["B" if l == "11" else l]}" stroke="var(--pap)" stroke-width="3"/><text x="{x}" y="{y + 11 * k:.0f}" text-anchor="middle" font-size="{31 * k:.0f}" font-weight="900" fill="{"#000" if l == "4" else "#fff"}">{l}</text>'
+num.n = {'B': '11'}
 def dist(p, a, b): k = math.dist(a, b) ** 2; t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / k)) if k else 0; return math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
 def pisa(a, b, m): return a[0] < b[2] + m and b[0] < a[2] + m and a[1] < b[3] + m and b[1] < a[3] + m
 def corta(a, b, c, m):
@@ -194,16 +198,11 @@ def corta(a, b, c, m):
             if not lo < a[i] < hi: return False
         else: u, v = sorted(((lo - a[i]) / d, (hi - a[i]) / d)); t0, t1 = max(t0, u), min(t1, v)
     return t0 < t1
-def zona(x, y, n, an='middle', c='var(--sua)', fs=25, g=0): return f'<text transform="translate({x} {y}) rotate({g})" text-anchor="{an}" font-size="{fs}" font-weight="600" fill="{c}">{n}</text>'
-RIO = 'M395 130V1700Q395 1790 450 1850L580 1985Q640 2050 640 2140V2560Q640 2640 580 2700L300 2985'
-FONDO = ('<path d="M660 1500V1690L770 1800H1230L1310 1720V1470H690Z" fill="var(--mur)" stroke="light-dark(#b98d3e,#8d7440)" stroke-width="7" stroke-dasharray="26 12"/>' + zona(950, 1640, 'Dentro de la muralla', c='var(--mut)', fs=30)
-    + f'<path d="{RIO}" fill="none" stroke="var(--rio)" stroke-width="42"/>' + zona(405, 1010, 'Río Adaja', c='var(--riot)', g=-90) + '<path d="M590 2240V2540Q590 2610 540 2660L320 2880V2240Z" fill="var(--ver)"/>' + zona(450, 2440, 'El Soto', c='var(--vert)')
-    + '<path d="M2160 1385L2250 1295H2300L2390 1385V1450H2160Z" fill="var(--ver)"/>' + zona(2275, 1400, 'Parque de', c='var(--vert)', fs=23) + zona(2275, 1426, 'San Antonio', c='var(--vert)', fs=23))
 def LEYENDA():
-    x, y = 3620, 1720; t = lambda dx, dy, n, fs=30, w=600: f'<text x="{x + dx}" y="{y + dy}" font-size="{fs}" font-weight="{w}" fill="var(--tin)">{n}</text>'; o = t(0, 0, 'Ávilabus', 74, 900)
+    x, y = 3640, 2080; t = lambda dx, dy, n, fs=30, w=600: f'<text x="{x + dx}" y="{y + dy}" font-size="{fs}" font-weight="{w}" fill="var(--tin)">{n}</text>'; o = t(0, 0, 'Ávilabus', 74, 900)
     for i, (l, n) in enumerate((('1', 'San Nicolás – Escuela de Policía'), ('2', 'Centro Universitario – Hospital Provincial'), ('3', 'Circular'), ('4', 'El Pinar – Escuela de Policía'), ('5', 'Circular, al revés que la 3'), ('6', 'Igualdad – Escuela de Policía'))): o += num(l, x + 22, y + 70 + i * 62) + t(62, 81 + i * 62, n)
     y += 550; o += f'<path d="M{x} {y}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path d="M{x + 22} {y}V{y - 18}" stroke="{COL["1"]}" stroke-width="11"/>'; o2 = lambda dy, n: f'<text x="{x + 62}" y="{y + dy}" font-size="30" font-weight="600" fill="var(--tin)">{n}</text>'
-    return o + num('11', x + 22, y - 86) + o2(-75, 'San Nicolás – Aldea del Rey Niño') + o2(10, 'Para una línea') + f'<circle cx="{x + 22}" cy="{y + 62}" r="11" fill="var(--pap)" stroke="var(--tin)" stroke-width="6"/>' + o2(72, 'Paran varias') + f'<path d="M{x} {y + 124}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path transform="translate({x + 20} {y + 124})" d="M-5-7 7 0-5 7z" fill="#fff"/>' + o2(134, 'Un solo sentido') + o2(196, 'La 2, solo laborables')
+    return o + num('11', x + 22, y - 106) + o2(-95, 'El Pinar – Aldea del Rey Niño.') + o2(-62, 'Para en El Pinar, San Francisco, San Vicente y San Nicolás') + o2(10, 'Para una línea') + f'<circle cx="{x + 22}" cy="{y + 62}" r="11" fill="var(--pap)" stroke="var(--tin)" stroke-width="6"/>' + o2(72, 'Paran varias') + f'<path d="M{x} {y + 124}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path transform="translate({x + 20} {y + 124})" d="M-5-7 7 0-5 7z" fill="#fff"/>' + o2(134, 'Un solo sentido') + o2(196, 'La 2, solo laborables')
 def hace():
     s = Plano()
     for l, V in VIAS.items():
@@ -212,6 +211,6 @@ def hace():
     for (_, c, n, ls, r) in CAB: L = n.split('|'); s.cajas.append((*c, max(ancho(t, 31, 1) for t in L) + 30 + len(ls) * 42, 31 * len(L) + 22)); s.hits.append((','.join(s.ids(r)), *c))
     for q in PAR: s.parada(*q)
     s.seg = list(set(s.seg)); s.coloca()
-    print('paradas sin dibujar:', sorted({q['n'] for q in RED['paradas'] if q['id'] not in s.puestas and any(q['id'] in r['st'] for r in RED['rutas'] if r['l'] != '11')}) or 'ninguna'); return s.svg()
+    print('paradas sin dibujar:', sorted({q['n'] for q in RED['paradas'] if q['id'] not in s.puestas and any(q['id'] in r['st'] for r in RED['rutas'] if r['l'] in COL)}) or 'ninguna'); return s.svg()
 if __name__ == '__main__':
     s = hace(); open(os.path.join(AQUI, 'plano.svg'), 'w').write(s); print(len(s) // 1024, 'KB')
