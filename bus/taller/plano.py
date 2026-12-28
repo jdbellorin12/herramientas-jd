@@ -64,10 +64,10 @@ VIAS = {
 #     B: nombre en negrita; una lista detrás fija el lado: d, i, a (arriba), b (abajo), ad, ai, bd, bi
 B = 1
 PAR = [
-    ('plaza', (1560, 1500), 'Colegio Santa Teresa', 0), ('plaza', (1700, 1500), 'Plaza de Salamanca', B), ('tronco', (1990, 1740), 'Santa Ana', B), ('tronco', (2140, 1740), 'Subdelegación del Gobierno', 0), ('tronco', (2370, 1670), 'Centro de salud Estación', 0), ('tronco', (2500, 1480), 'RENFE', B),
+    ('plaza', (1560, 1500), 'Colegio|Santa Teresa', 0), ('plaza', (1730, 1500), 'Plaza|de Salamanca', B), ('tronco', (1990, 1740), 'Santa Ana', B), ('tronco', (2140, 1740), 'Subdelegación del Gobierno', 0), ('tronco', (2370, 1670), 'Centro de salud Estación', 0), ('tronco', (2500, 1480), 'RENFE', B),
     ('recreo', (1920, 1500), 'Jardín del Recreo', 0), ('recreo', (2330, 1830), 'Colegio La Aneja', 0), ('recreo', (2420, 1920), 'ICM', 0), ('hornos', (2524, 2024), 'Hornos Caleros', B, 'd'), ('defensa', (1980, 1840), 'Delegación de Defensa', 0), ('roque', (2180, 1980), 'San Roque', 0), ('roque', (2350, 1980), 'Alfonso|de Montalvo', 0, 'b'),
     ('madrid1', (1725, 1300), 'Avenida de Madrid /|Julio Jiménez', 0), ('madrid2', (1930, 1300), 'San Pedro Bautista', 0), ('santateresa', (2270, 1200), 'Hospital Santa Teresa', 0),
-    ('jc1', (2720, 1140), 'Estación de Autobuses /|Carretera de Valladolid', B), ('jc2', (3300, 960), 'Avenida|Juan Carlos I', B, 'a'), ('jc2', (3420, 960), 'Puerto del Pico', 0), ('jc2', (3550, 960), 'La Alondra /|Urbanización|Las Hervencias', 0, 'b'), ('jc3', (3780, 960), 'Obras Públicas', 0, 'a'), ('jc3', (4020, 860), 'Hospital Nuestra Señora|de Sonsoles', B, 'i'), ('jc4', (4160, 720), 'Ciudad de Ávila /|Glorieta Teresa de Calcuta', 0),
+    ('jc1', (2720, 1140), 'Estación de Autobuses /|Carretera de Valladolid', B, 'd'), ('jc2', (3300, 960), 'Avenida|Juan Carlos I', B, 'a'), ('jc2', (3435, 960), 'Puerto del Pico', 0), ('jc2', (3560, 960), 'La Alondra /|Urbanización|Las Hervencias', 0, 'b'), ('jc3', (3780, 960), 'Obras Públicas', 0, 'a'), ('jc3', (4020, 860), 'Hospital Nuestra Señora|de Sonsoles', B, 'i'), ('jc4', (4160, 720), 'Ciudad de Ávila /|Glorieta Teresa de Calcuta', 0),
     ('campo', (3180, 860), 'Campo Azálvaro', 0), ('campo', (3180, 740), 'Castilla y León', 0), ('campo', (3340, 580), 'Vereda del Esquileo', 0), ('campo', (3550, 580), 'Ciudad de Cáceres', 0), ('caceres', (3600, 740), 'Cáceres', 0), ('patrimonio', (3740, 440), 'Urgencias Hospital de Sonsoles', 0), ('patrimonio', (4040, 300), 'Patrimonio de la Humanidad', 0), ('patrimonio', (4270, 300), 'Cordel de las Moruchas', 0),
     ('sur4', (2790, 1500), 'José Luis Arangúren', 0), ('sur4', (3040, 1500), 'Eduardo Ruiz Ayúcar', 0), ('sur4', (3330, 1380), 'Cantero Juan Aguirre', 0), ('sur4', (3590, 1380), 'Málaga / Bélgica', 0), ('sur4', (3830, 1380), 'Carretera del Espinar', 0), ('sur4', (4070, 1250), 'Países Bajos', 0), ('calcuta', (4070, 1000), 'Teresa de Calcuta', 0), ('veredas', (4420, 1050), 'Antonio Veredas', 0), ('veredas', (4420, 800), 'Gloria Fuertes', 0),
     ('francisco', (1560, 1150), 'Fray Luis|de San José', 0), ('francisco', (1560, 990), 'San Francisco', 0), ('zamora', (1495, 835), 'Zamora', 0), ('cozuelo', (1680, 900), 'Cozuelo', 0), ('valero', (1930, 900), 'Avenida de la Inmaculada', 0), ('valero', (2040, 1100), 'Luis Valero', 0), ('valsordo', (1820, 1000), 'Virgen de Valsordo', 0), ('valsordo', (1820, 1100), 'Sagrada Familia', 0), ('valsordo', (1820, 1200), 'Virgen de Covadonga', 0),
@@ -130,7 +130,7 @@ class Plano:
         C = []; fs = FB if q['b'] else FS; h = fs * 1.02; una = len(q['ls']) == 1; pal = q['n'].replace('|', ' ').split(' '); V = [(q['n'].split('|'), 0)]
         if '|' not in q['n']:
             n = len(pal); V += [([' '.join(pal[:i]), ' '.join(pal[i:])], .9) for i in range(1, n)] + [([' '.join(pal[:i]), ' '.join(pal[i:j]), ' '.join(pal[j:])], 3) for i in range(1, n) for j in range(i + 1, n)]
-        else: V += [([q['n'].replace('|', ' ')], 40 if '/' in q['n'] else 1)]
+        else: V += [([q['n'].replace('|', ' ')], 40 if '/' in q['n'] else 12)]
         V = [(L, c + (max(ancho(x, fs) for x in L) - min(ancho(x, fs) for x in L)) / 300 + (4 if any(x in ('de', 'del', 'la', 'de la', '/', 'el', 'El', 'La') or x.endswith((' de', ' la', ' del', ' las', ' los')) for x in L) else 0)) for L, c in V]
         for sg in (1, -1):
             e = q['p1'] if sg > 0 else q['p0']; v = (q['nn'][0] * sg, q['nn'][1] * sg); g = (LW / 2 + 9) if una else LW * 1.3; x, y = e[0] + v[0] * g, e[1] + v[1] * g; resto = max(0, q['borde'][sg < 0] - ((e[0] - q['o'][0]) * v[0] + (e[1] - q['o'][1]) * v[1])); x, y = x + v[0] * resto, y + v[1] * resto
@@ -148,7 +148,7 @@ class Plano:
             C = s.candidatos(q)
             for c in C:
                 b = c[5]; c[0] += sum(30 for f in fijas if pisa(b, f, 0)) + sum(30 for j, f in enumerate(pas) if j != i and pisa(b, f, 4)) + sum(12 for a, z in s.seg if corta(a, z, b, (LW / 2 + 3) * (1 if a[0] == z[0] or abs(a[1] - z[1]) < 1 or abs(a[0] - z[0]) < 1 else .55)))
-                if c[3] in 'ab': c[0] += sum(9 for j, r in enumerate(s.pun) if j != i and abs(r['o'][1] - q['o'][1]) < 45 and b[0] - 8 < r['o'][0] < b[2] + 8)  # un nombre no se mete debajo de la parada de al lado
+                if c[3] in 'ab': c[0] += sum(9 for j, r in enumerate(s.pun) if j != i and abs(r['o'][1] - q['o'][1]) < 45 and b[0] - 26 < r['o'][0] < b[2] + 26)  # un nombre no se mete debajo de la parada de al lado
             C.sort(key=lambda c: c[0]); K.append(C[:60])
         rnd = random.Random(7); el = [0] * len(K); choque = lambda i, c: sum(22 if pisa(c[5], K[j][el[j]][5], 2) else 3 for j in range(len(K)) if j != i and pisa(c[5], K[j][el[j]][5], 12))
         for v in range(60):
