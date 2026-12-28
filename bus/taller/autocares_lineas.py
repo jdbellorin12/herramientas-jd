@@ -1,0 +1,107 @@
+"""Autocares que salen de la estación de Ávila: paradas, empresas y horarios.
+
+Lista de líneas: https://estacionavila.avanzagrupo.com/operadores/lineas-y-horarios (vista el 28/12/2026).
+`act` dice de dónde sale el horario. Sin horario fiable, `ida` y `vta` van vacíos y la app pide llamar.
+
+Paradas separadas por « | ». «*» al final: el autocar para en el cruce y no entra en el pueblo.
+«~» delante de la ruta: recorrido aproximado, sin lista de paradas publicada.
+Días: 1 lunes … 7 domingo y festivos. f: 3 todos los días, 2 laborables, 1 días sueltos o con reserva.
+"""
+MO = 'Moovit, 22/12/2026'
+ES = 'Estación de Ávila, visto el 28/12/2026'
+RES = '900 204 020'
+AV = 'Ávila | '
+
+ZONAS = {  # color de día, color de noche
+    'madrid': ['#d4141c', '#ff5a5f'],
+    'segovia': ['#7a2fa0', '#c78bff'],
+    'pinares': ['#b85a00', '#ff9d3c'],
+    'tietar': ['#1d7a2e', '#58d36c'],
+    'gredos': ['#0a55c4', '#5aa6ff'],
+    'corneja': ['#c0127c', '#ff6dc0'],
+    'sierra': ['#00756f', '#35d0c4'],
+    'salamanca': ['#8a6a00', '#ffd23f'],
+    'morana': ['#4b5563', '#b4c0d0'],
+    'arevalo': ['#7c2d12', '#e8916c'],
+}
+GREDOS = 'Salobral* | Niharra* | Solosancho | '
+
+LINEAS = [
+ dict(id='madrid', n='Madrid', z='madrid', f=3, emp='Jiménez Dorado', tel='900 900 731', act=ES, dur=90,
+  r=['~Ávila | Madrid'],
+  ida=[['12345', '6:00 6:20* 6:40 7:00* 9:00* 12:00 15:15 17:00 19:00* 21:00'], ['6', '7:00* 9:00* 12:00 16:00 18:00* 21:00'], ['7', '9:00* 12:00* 16:00 17:00 18:30 20:00* 22:00']],
+  vta=[['12345', '6:45 8:30 10:30* 12:00 14:30 15:30 16:00* 17:30* 19:00 21:00'], ['6', '9:00 11:00* 13:00 16:00* 18:00* 21:00']],
+  nota='* Lleva una nota en el horario oficial. Faltan las vueltas del domingo.'),
+ dict(id='segovia', n='Segovia', z='segovia', f=3, emp='Alisa', tel='920 229 520', act=ES, dur=55, bc=1,
+  r=[AV + 'Vicolozano* | Berrocalejo de Aragona* | Mediana de Voltoya* | Ojos-Albos* | Blascoeles* | Aldeavieja | Villacastín | Ituero y Lama* | Zarzuela del Monte* | Guijasalbas* | Valdeprados* | Fuentemilanos* | Madrona* | Segovia'],
+  ida=[['12345', '8:15 11:30 15:15 19:15'], ['67', '10:15 19:15']], vta=[['12345', '7:00 10:15 14:00 18:00'], ['67', '9:00 18:00']]),
+ dict(id='salamanca', n='Salamanca', z='salamanca', f=3, emp='Avanza', tel='920 229 520', act=ES, dur=90,
+  r=[AV + 'La Alamedilla del Berrocal* | Muñoyerro* | Aveinte* | San Pedro del Arroyo | Muñogrande* | Chaherrero* | Narros del Castillo* | Salvadiós* | Gimialcón* | Cantaracillo* | Peñaranda de Bracamonte | Ventosa del Río Almar* | Encinas de Abajo* | Calvarrasa de Abajo* | Santa Marta de Tormes* | Salamanca'],
+  ida=[['12345', '9:00 15:15 17:00 22:00'], ['6', '10:15 15:15 17:00 19:15 22:00'], ['7', '10:15 17:00 19:15 22:00']],
+  vta=[['12345', '6:15 13:15 15:30 20:30'], ['6', '8:30 11:15 15:30 17:30 20:30'], ['7', '8:30 15:30 17:30 20:30']]),
+ dict(id='leon', n='León', z='arevalo', f=1, emp='Alsa', tel='902 422 242', act='Busbud, visto el 28/12/2026', dur=225, bc=1,
+  r=['~Ávila | León'], ida=[], vta=[], nota='Una salida publicada: 2 de enero a las 7:00, llega a las 10:45. Los demás días, sin confirmar.'),
+ dict(id='navas', n='Las Navas del Marqués', z='pinares', f=2, emp='Jiménez Dorado', tel='900 900 731', act=ES, dur=40,
+  r=[AV + 'Tornadizos de Ávila | La Cañada@40.5996,-4.4967 | Navalperal de Pinares | Las Navas del Marqués'],
+  ida=[['12345', '8:05 13:30 15:45']], vta=[['12345', '8:45 14:30 16:40']]),
+ dict(id='hoyo', n='El Hoyo de Pinares', z='pinares', f=2, emp='Jiménez Dorado', tel='900 900 731', act=ES, dur=60,
+  r=[AV + 'Tornadizos de Ávila | La Cañada@40.5996,-4.4967 | Navalperal de Pinares | El Hoyo de Pinares'],
+  ida=[['12345', '16:15']], vta=[['12345', '7:45']]),
+ dict(id='sanbartolome', n='San Bartolomé de Pinares', z='pinares', f=1, emp='Muñoz Travel', tel='920 251 730', act=MO, dur=40, bc=1,
+  r=[AV + 'El Herradón | Santa Cruz de Pinares | San Bartolomé de Pinares'],
+  ida=[['12', '11:00'], ['5', '15:45']], vta=[['5', '9:30']]),
+ dict(id='serranillos', n='Serranillos', z='tietar', f=2, emp='Cevesa', tel='902 393 132', act=ES, dur=80, bc=1,
+  r=[AV + 'El Barraco | San Juan de la Nava* | Navalmoral de la Sierra* | Burgohondo | Navaluenga | Villanueva de Ávila | Navarrevisca | Serranillos'],
+  ida=[['12345', '17:45']], vta=[['12345', '7:15']], nota='A Navaluenga hay otro a las 13:00, de lunes a viernes. Vuelve a las 15:15.'),
+ dict(id='hoyocasero', n='Hoyocasero', z='tietar', f=2, emp='Cevesa', tel='902 393 132', act=ES, dur=85, bc=1,
+  r=[AV + 'El Barraco | San Juan de la Nava* | Navalmoral de la Sierra* | San Juan del Molinillo | Navarredondilla | Navalacruz | Navatalgordo | Navalosa | Hoyocasero'],
+  ida=[['12345', '17:45']], vta=[['12345', '7:00']], nota='Sale a la vez que el de Serranillos.'),
+ dict(id='pedrobernardo', n='Pedro Bernardo', z='tietar', f=2, emp='La Veloz (Samar)', tel='902 257 025', act='samar.es, sin fecha', dur=None,
+  r=[AV + 'El Barraco | Cebreros | El Tiemblo | Navahondilla* | Santa María del Tiétar | Sotillo de la Adrada | La Adrada | Piedralaves | Casavieja | Mijares | Gavilanes | Pedro Bernardo'],
+  ida=[['1234', '12:45 16:00'], ['5', '12:45 17:30']], vta=[], nota='Hora de llegada solo hasta Piedralaves: una hora y media. De Piedralaves vuelve a las 6:20, de lunes a viernes.'),
+ dict(id='sanroman', n='San Román de los Montes', z='tietar', f=1, emp='La Veloz (Samar)', tel='902 257 025', act='', dur=None,
+  r=['~Ávila | Sotillo de la Adrada | San Román de los Montes'], ida=[], vta=[]),
+ dict(id='gredos', n='El Barco por Gredos', z='gredos', f=2, emp='Muñoz Travel', tel='920 251 730', act=MO, dur=115,
+  r=[AV + GREDOS + 'Robledillo@40.5397,-4.9288* | La Hija de Dios* | Mengamuñoz* | Fonda de Santa Teresa* | Venta del Obispo* | Venta de la Rasquilla* | San Martín del Pimpollar | Navarredonda de Gredos | Barajas | Hoyos del Espino | Hoyos del Collado* | Navacepeda de Tormes | Navalperal de Tormes | Zapardiel de la Ribera* | La Angostura@40.3368,-5.3486* | Aliseda de Tormes* | Bohoyo | Hermosillo* | El Barco de Ávila'],
+  ida=[['12345', '17:00']], vta=[['12345', '6:50']]),
+ dict(id='candeleda', n='Candeleda', fin='Candeleda', z='gredos', f=2, emp='Muñoz Travel', tel='920 251 730', act=MO, dur=120, bc=1,
+  r=[AV + GREDOS + 'Baterna | Robledillo@40.5397,-4.9288* | La Hija de Dios* | Mengamuñoz* | Fonda de Santa Teresa* | Venta del Obispo* | Venta de la Rasquilla* | Cuevas del Valle* | Mombeltrán | La Parra@40.2235,-5.0563* | Arenas de San Pedro | Ramacastañas* | Candeleda | Poyales del Hoyo'],
+  ida=[['12345', '15:00']], vta=[['12345', '6:45']]),
+ dict(id='barco', n='El Barco por Piedrahíta', z='corneja', f=2, emp='Jiménez Dorado', tel='900 900 731', act='Omio, octubre y diciembre de 2026', dur=75,
+  r=[AV + 'La Serrada* | Padiernos@40.6216,-4.8453* | Muñogalindo* | Santa María del Arroyo* | La Torre@40.5887,-4.9658* | Muñana | Amavida* | Villatoro* | Casas del Puerto* | Villafranca de la Sierra* | Rivera de Corneja* | San Miguel de Corneja* | Piedrahíta | Santiago del Collado* | La Aldehuela@40.4111,-5.4103* | Carrascalejo@40.4021,-5.4347* | Santa María de los Caballeros* | San Lorenzo de Tormes* | El Barco de Ávila'],
+  ida=[['12345', '10:40 17:40']], vta=[], nota='Hay más salidas, también en fin de semana: pregunta. No todos paran en todos los pueblos.'),
+ dict(id='bejar', n='Béjar y Aldeanueva', fin='Béjar', z='corneja', f=3, emp='Jiménez Dorado', tel='900 900 731', act='Busbud, visto el 28/12/2026', dur=None,
+  r=[AV + 'Muñana | Villatoro* | Piedrahíta | Puente del Congosto | Santibáñez de Béjar | Béjar | Baños de Montemayor | Hervás | Aldeanueva del Camino'],
+  ida=[['12345', '17:40'], ['6', '10:20']], vta=[], nota='A Béjar, hora y cuarenta. Domingos y vueltas, sin confirmar.'),
+ dict(id='linares', n='Linares de Riofrío', z='corneja', f=1, emp='Jiménez Dorado', tel='900 900 731', act='', dur=None,
+  r=[AV + 'Muñana | Villatoro* | Piedrahíta | Gallegos de Solmirón | Guijuelo | Endrinal | Monleón | Linares de Riofrío'], ida=[], vta=[]),
+ dict(id='narrillos', n='Narrillos del Álamo', z='sierra', f=1, emp='Muñoz Travel', tel='920 251 730', act=MO, dur=115, bc=1,
+  r=[AV + 'Martiherrero* | Cruz del Lomo* | Venta del Hambre@40.6891,-4.9025* | Chamartín* | Cillán* | Muñico | Gallegos de Sobrinos* | Cabezas del Villar | San Miguel de Serrezuela | Pascualcobo@40.6562,-5.2765 | Diego Álvaro | Carpio Medianero | Martínez | Zapardiel de la Cañada | Arevalillo | Aldealabad del Mirón | Mercadillo | Narrillos del Álamo'],
+  ida=[['5', '16:15']], vta=[['125', '6:40']]),
+ dict(id='olmo', n='San Juan del Olmo', z='sierra', f=1, emp='Muñoz Travel', tel='920 251 730', act='', dur=None, bc=1,
+  r=[AV + 'Santo Tomé de Zabarcos | Horcajuelo@40.7686,-4.9162 | Brabos | Grandes | San Martín de las Cabezas | Solana de Rioalmar | Ortigosa de Rioalmar | Manjabálago | San Juan del Olmo'], ida=[], vta=[]),
+ dict(id='horcajo', n='Horcajo de las Torres', z='salamanca', f=2, emp='Hermanos Rodríguez', tel='920 252 801', act=ES + ' y Moovit', dur=90, bc=1,
+  r=[AV + 'La Alamedilla del Berrocal* | Aveinte* | San Pedro del Arroyo | Muñogrande* | Chaherrero* | Crespos | Pascualgrande | Fontiveros | Cantiveros | Bernuy-Zapardiel | Cabezas del Pozo | Bercial de Zapardiel | Madrigal de las Altas Torres | Horcajo de las Torres'],
+  ida=[], vta=[['12345', '7:00'], ['15', '15:00']], nota='Desde Ávila las fuentes no coinciden: 13:00, 15:00 o 17:00 según el día y la época. En verano vuelve a las 7:30.'),
+ dict(id='mamblas', n='Mamblas', z='salamanca', f=1, emp='Hermanos Rodríguez', tel=RES, res=1, act=ES, dur=90, bc=0,
+  r=[AV + 'Chaherrero | Narros del Castillo | Flores de Ávila | El Ajo | San Cristóbal de Trabancos | Rasueros | Mamblas'],
+  ida=[['', '17:00']], vta=[['', '7:00']], nota='En verano vuelve a las 7:30.'),
+ dict(id='miruena', n='Mirueña de los Infanzones', z='salamanca', f=1, emp='Hermanos Rodríguez', tel=RES, res=1, act=ES, dur=65,
+  r=[AV + 'San Pedro del Arroyo | Sigeres | Castilblanco | El Parral@40.7979,-4.9903 | Vita | Herreros de Suso | Blascomillán | Mancera de Arriba | San García de Ingelmos | Mirueña de los Infanzones'],
+  ida=[['', '17:00']], vta=[['', '7:00']], nota='En verano vuelve a las 7:30.'),
+ dict(id='riofrio', n='Riofrío', z='gredos', f=1, emp='Hermanos Rodríguez', tel=RES, res=1, act=ES, dur=35, bc=1,
+  r=[AV + 'Niharra | Sotalbo | Mironcillo | Riofrío@40.5477,-4.7780'], ida=[['', '13:30']], vta=[['', '9:00']]),
+ dict(id='aldea', n='Aldea del Rey Niño', z='gredos', f=1, emp='Hermanos Rodríguez', tel=RES, res=1, act=ES, dur=15, bc=1,
+  r=[AV + 'El Fresno@40.6142,-4.7568 | Gemuño | Aldea del Rey Niño'], ida=[['', '12:45']], vta=[['', '9:00']]),
+ dict(id='vinegra', n='Viñegra de Moraña', z='morana', f=1, emp='Navatour', tel='920 341 017', act=MO, dur=45, bc=1,
+  r=[AV + 'Marlín | Bularros | Villaflor | Morañuela | Viñegra de Moraña'], ida=[['15', '14:00']], vta=[['15', '9:45']]),
+ dict(id='pedrorodriguez', n='Pedro Rodríguez', z='morana', f=1, emp='Navatour', tel='920 341 017', act=MO, dur=95, bc=1,
+  r=[AV + 'Monsalupe | Las Berlanas@40.8040,-4.7611 | El Oso@40.8415,-4.7695* | Riocabado* | San Juan de la Encinilla | Albornos | Muñomer del Peco | Narros de Saldueña | Collado de Contreras | Constanzana@40.9384,-4.8737 | Donjimeno | Cabezas de Alambre | Pedro-Rodríguez'],
+  ida=[['13', '12:45']], vta=[['13', '6:45']]),
+ dict(id='magazos', n='Arévalo y Magazos', z='arevalo', f=2, emp='Cevesa', tel='902 393 132', act=MO, dur=86, bc=1,
+  r=[AV + 'Narrillos de San Leonardo* | Cardeñosa@40.7440,-4.7450 | Peñalba de Ávila* | Las Berlanas@40.8040,-4.7611 | Gotarrendura* | Hernansancho | Villanueva de Gómez | El Bohodón | Tiñosillos | Arévalo | Palacios Rubios | Noharre | Nava de Arévalo | San Vicente de Arévalo | Magazos'],
+  ida=[['12345', '13:00']], vta=[['12345', '9:00']], nota='A Arévalo hay otro a las 11:00, de lunes a viernes. De Arévalo sale a las 8:00, 8:30 y 9:30.'),
+ dict(id='madrigal', n='Madrigal de las Altas Torres', z='arevalo', f=2, emp='Cevesa', tel='902 393 132', act=MO, dur=80, bc=1,
+  r=[AV + 'Mingorría | Santo Domingo de las Posadas | Vega de Santa María@40.8362,-4.6428* | Blascosancho@40.8780,-4.6375* | Sanchidrián* | Adanero@40.9439,-4.6038* | Gutierre-Muñoz* | Orbita* | Espinosa de los Caballeros* | Arévalo | Aldeaseca@41.0489,-4.8175 | Villanueva del Aceral | Barromán | Madrigal de las Altas Torres'],
+  ida=[['15', '13:00 18:00'], ['234', '13:00']], vta=[['15', '7:30 15:00'], ['234', '7:30']], nota='El de las 18:00 va por Cardeñosa y Tiñosillos.'),
+]
