@@ -30,7 +30,11 @@ SIN_NOMBRE = {'atm': 'Cajero', 'toilets': 'Baños públicos', 'drinking_water': 
 LOCALES = [
     # Calle Bracamonte, 6: ocioavila.com y foursquare.com (28/12/2026); el portal, de OpenStreetMap
     ('Café del Mercado', 40.6571512, -4.6995958, 'bar'),
+    # Cerrada en 2014 y en pie (avilared.com, 8/9/2026): la gente la sigue nombrando (Jesús, 28/12/2026)
+    ('Antigua estación de autobuses', 40.6578594, -4.6896211, 'antiguo'),
 ]
+# Los que se llaman igual, como los distingue la gente (Jesús, 28/12/2026): [nombre, x, y, nombre nuevo]
+APELLIDOS = [('Mercadona', -1168, -527, 'Mercadona de San Nicolás'), ('Mercadona', 1026, -856, 'Mercadona de Los Patos'), ('Mercadona', 921, 547, 'Mercadona de Las Hervencias')]
 # Escaleras y rampas mecánicas, de abajo a arriba. OpenStreetMap no dice cuáles son mecánicas: los sitios salen de la prensa local.
 # abre y cierra, en minutos; ok = 0 si falta confirmar la hora de apertura.
 MECANICAS = [
@@ -122,6 +126,13 @@ def cruza_plaza(X, Y, anillo, calles, compartidos):
     return T
 
 
+def apellida(S):
+    for n, x, y, nuevo in APELLIDOS:
+        for t in S:
+            if t[0] == n and math.hypot(t[1] - x, t[2] - y) < 60:
+                t[0] = nuevo
+
+
 def main():
     carpeta, npz = sys.argv[1:3]
     M = json.load(open(MAPA))
@@ -193,6 +204,7 @@ def main():
             c = e.get('center', e); sitio(e['tags']['name'], c['lat'], c['lon'], 'plaza')
     for l in LOCALES:
         sitio(*l)
+    apellida(M['sitios'])
     json.dump(M, open(MAPA, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(len(M['p']), 'caminos,', len(X) - M['base'][0], 'nudos nuevos,', len(M['sitios']) - M['base'][2], 'locales nuevos;', os.path.getsize(MAPA) // 1024, 'KB')
     for e in M['esc']:

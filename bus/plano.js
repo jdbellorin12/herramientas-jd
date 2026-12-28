@@ -1,0 +1,21 @@
+// Mapa del sistema: la tabla (qué línea para en cada sitio) y el plano completo, dibujado por taller/plano.py
+import { plano as llano } from './lugares.js';
+// [zona, [rótulo o rótulo=nombre de la parada|otro nombre, …]]
+const F = [['Este', ['Escuela de Policía', 'Hospital de Sonsoles=Hospital Nuestra Señora de Sonsoles', 'Juan Carlos I=Avenida Juan Carlos I', 'Málaga y Bélgica=Málaga|Bélgica']], ['Estación', ['Autobuses=Estación de Autobuses|Carretera de Valladolid', 'Puente de la Estación', 'RENFE']], ['Centro', ['Santa Ana', 'Plaza de Salamanca', 'San Vicente', 'Puerta de la Santa', 'Centro de Visitantes=Centro de Recepción de Visitantes']], ['Norte', ['San Francisco', 'Virgen de Valsordo', 'Camino Cementerio=Camino Viejo del Cementerio', 'El Pinar', 'Centro Universitario']], ['Oeste', ['Puente Adaja', 'San Nicolás']], ['Sur', ['Hospital Provincial', 'San Roque', 'La Calera', 'Parque Escorial', 'Ciudad Deportiva', 'Plaza de Toros', 'Carlos Sastre=Polideportivo Carlos Sastre', 'Igualdad']]];
+const L = ['1', '2', '3', '4', '5', '6'];
+export function tabla(N, pdl, esc) {
+  const filas = []; for (const [z, R] of F) R.forEach((f, i) => { const [n, k] = f.split('='), K = (k || n).split('|').map(llano), P = N.paradas.filter(p => K.includes(llano(p.n))); if (P.length) filas.push({ z: i ? '' : z, n, id: P[0].id, l: new Set(P.flatMap(p => N.lineasDe(p.id))) }); });
+  const ini = {}, fin = {}; for (const l of L) { const Y = filas.map((f, i) => f.l.has(l) ? i : -1).filter(i => i >= 0); ini[l] = Y[0]; fin[l] = Y.at(-1); }
+  return `<div class="tab"><div class="tc"><span></span>${L.map(l => pdl(l)).join('')}</div>${filas.map((f, i) => `<button class="tf${f.z && i ? ' z' : ''}" data-s="${f.id}"><b>${esc(f.n)}</b>${L.map(l => `<span style="--c:${l === '3' ? 'light-dark(#2E3092,#7d84ff)' : N.linea[l].col}" class="${i >= ini[l] && i <= fin[l] ? 'v' : ''}${i === ini[l] ? ' i' : ''}${i === fin[l] ? ' f' : ''}">${f.l.has(l) ? `<i aria-label="Línea ${l}"></i>` : ''}</span>`).join('')}</button>`).join('')}</div>`;
+}
+// Mueve y amplía el SVG con los dedos. `v` guarda la vista entre pintados
+export function mueve(caja, v, alTocar) {
+  const s = caja.querySelector('svg'), [, , W, H] = s.getAttribute('viewBox').split(' ').map(Number), T = new Map(); let mov = 0, ult = null;
+  const pon = () => { const r = caja.getBoundingClientRect(), h = v.w * r.height / r.width; v.x = Math.max(-v.w * .15, Math.min(W - v.w * .85, v.x)); v.y = Math.max(-h * .15, Math.min(H - h * .85, v.y)); s.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${h}`); };
+  const xy = e => { const r = caja.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, zoom = (k, x, y) => { const r = caja.getBoundingClientRect(), a = v.w / r.width; v.w = Math.max(320, Math.min(W * 1.05, v.w * k)); const b = v.w / r.width; v.x += x * (a - b); v.y += y * (a - b); };
+  const mapa = ([x, y]) => { const k = v.w / caja.getBoundingClientRect().width; return [v.x + x * k, v.y + y * k, k]; };
+  caja.onpointerdown = e => { caja.setPointerCapture(e.pointerId); T.set(e.pointerId, xy(e)); if (T.size === 1) mov = 0; ult = null; };
+  caja.onpointermove = e => { if (!T.has(e.pointerId)) return; const a = T.get(e.pointerId), b = xy(e), k = v.w / caja.getBoundingClientRect().width; T.set(e.pointerId, b); if (T.size === 1) { mov += Math.hypot(b[0] - a[0], b[1] - a[1]); if (mov > 6) { v.x -= (b[0] - a[0]) * k; v.y -= (b[1] - a[1]) * k; pon(); } } else { mov = 99; const [p, q] = [...T.values()], n = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Math.hypot(p[0] - q[0], p[1] - q[1])]; if (ult) { v.x -= (n[0] - ult[0]) * k; v.y -= (n[1] - ult[1]) * k; zoom(ult[2] / n[2], n[0], n[1]); pon(); } ult = n; } };
+  const fin = e => { if (!T.delete(e.pointerId)) return; ult = null; if (e.type !== 'pointerup' || mov > 6 || T.size) return; const [x, y, k] = mapa(xy(e)); let m = null; for (const c of s.querySelectorAll('[data-p]')) { const d = Math.hypot(c.getAttribute('cx') - x, c.getAttribute('cy') - y); if (d < Math.max(34, 26 * k) && (!m || d < m.d)) m = { d, id: c.dataset.p.split(',')[0] }; } if (m) alTocar(m.id); };
+  caja.onpointerup = fin; caja.onpointercancel = fin; caja.onwheel = e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0015), ...xy(e)); pon(); }; pon();
+}
