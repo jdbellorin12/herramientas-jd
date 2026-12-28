@@ -15,7 +15,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sec{min-height:56px;border-radius:16px;border:2px solid rgba(255,255,255,.5);font-weight:700}
 main{flex:1;min-height:0;position:relative}
 .v{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
-nav{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--l)}
+nav{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--l)}
+nav button{padding:0 4px}
 nav button{min-height:54px;color:var(--mut);font-weight:700}
 nav [aria-pressed=true]{color:#fff;box-shadow:inset 0 3px var(--mus)}
 
@@ -112,3 +113,8 @@ img.fon{filter:blur(18px) brightness(.55);transform:scale(1.2)}
 .fx img.car{z-index:1;inset:10px auto 10px 10px;width:104px;height:calc(100% - 20px);object-fit:contain;object-position:50% 50%}
 .fx:has(.car) span{inset:0;padding:12px 14px 12px 128px;align-content:center;background:rgba(18,4,11,.45)}
 .pz>img.car{position:relative;inset:auto;z-index:2;flex:1 1 0;min-height:0;max-height:50%;margin-top:calc(54px + env(safe-area-inset-top));width:100%;object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 14px 28px rgba(0,0,0,.65))}
+
+/* JuLIÁn: los colores del chat común, con los de la app */
+#julian{--jl-fondo:var(--bg);--jl-tarjeta:var(--s);--jl-linea:var(--l);--jl-texto:var(--ink);--jl-suave:var(--mut);--jl-mio:var(--l);--jl-mio-t:var(--ink);--jl-ac:var(--mus);--jl-ac-t:#22101a;--jl-campo:var(--s);--jl-bien:#ffe3a1;--jl-mal:#ffb4a8;--jl-radio:16px;--jl-radio-b:12px}
+#julian>section{min-height:100%;max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 18px 0}
+#julian .jl-pie{display:block;padding:8px 0}
