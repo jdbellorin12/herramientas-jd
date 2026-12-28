@@ -32,13 +32,13 @@ LOCALES = [
     ('Café del Mercado', 40.6571512, -4.6995958, 'bar'),
 ]
 # Escaleras y rampas mecánicas, de abajo a arriba. OpenStreetMap no dice cuáles son mecánicas: los sitios salen de la prensa local.
-# abre y cierra, en minutos; ok = 0 si el horario no está confirmado.
+# abre y cierra, en minutos; ok = 0 si falta confirmar la hora de apertura.
 MECANICAS = [
-    dict(id='antigua', n='escaleras mecánicas de la Cuesta Antigua', abre=0, cierra=1440, ok=1, fuente='Avilared, 14/09/2023: 24 horas, solo de subida',
+    dict(id='antigua', n='escaleras mecánicas de la Cuesta Antigua', abre=0, cierra=1440, ok=1, fuente='Jesús, 28/12/2026, y Avilared, 14/09/2023: 24 horas, solo de subida',
          v=[(40.6530154, -4.6949031), (40.653902, -4.6947729)]),
-    dict(id='ajates', n='rampas mecánicas de Ajates', abre=0, cierra=1440, ok=0, fuente='Avilared, 27/09/2024: dos tramos, 7 m de desnivel; no dice horario',
+    dict(id='ajates', n='rampas mecánicas de Ajates', abre=0, cierra=1440, ok=1, fuente='Jesús, 28/12/2026: 24 horas. Avilared, 27/09/2024: dos tramos, 7 m de desnivel',
          v=[(40.6591544, -4.6977017), (40.658933, -4.6977021), (40.658899, -4.6976631)]),
-    dict(id='crv', n='escaleras mecánicas del Centro de Visitantes', abre=540, cierra=1320, ok=0, fuente='Avilared, 09/08/2022: hasta las 22:00; el centro abre a las 9:00',
+    dict(id='crv', n='escaleras mecánicas del Centro de Visitantes', abre=540, cierra=1320, ok=0, fuente='Jesús, 28/12/2026, y Avilared, 09/08/2022: hasta las 22:00. Se supone que abren a las 9:00, como el centro',
          v=[(40.6584981, -4.6966421), (40.6583621, -4.6966597), (40.6583208, -4.6965072), (40.6582523, -4.696478)]),
 ]
 
