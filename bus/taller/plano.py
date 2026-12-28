@@ -130,7 +130,7 @@ class Plano:
         C = []; fs = FB if q['b'] else FS; h = fs * 1.02; una = len(q['ls']) == 1; pal = q['n'].replace('|', ' ').split(' '); V = [(q['n'].split('|'), 0)]
         if '|' not in q['n']:
             n = len(pal); V += [([' '.join(pal[:i]), ' '.join(pal[i:])], .9) for i in range(1, n)] + [([' '.join(pal[:i]), ' '.join(pal[i:j]), ' '.join(pal[j:])], 3) for i in range(1, n) for j in range(i + 1, n)]
-        else: V += [([q['n'].replace('|', ' ')], 1)]
+        else: V += [([q['n'].replace('|', ' ')], 40 if '/' in q['n'] else 1)]
         V = [(L, c + (max(ancho(x, fs) for x in L) - min(ancho(x, fs) for x in L)) / 300 + (4 if any(x in ('de', 'del', 'la', 'de la', '/', 'el', 'El', 'La') or x.endswith((' de', ' la', ' del', ' las', ' los')) for x in L) else 0)) for L, c in V]
         for sg in (1, -1):
             e = q['p1'] if sg > 0 else q['p0']; v = (q['nn'][0] * sg, q['nn'][1] * sg); g = (LW / 2 + 9) if una else LW * 1.3; x, y = e[0] + v[0] * g, e[1] + v[1] * g; resto = max(0, q['borde'][sg < 0] - ((e[0] - q['o'][0]) * v[0] + (e[1] - q['o'][1]) * v[1])); x, y = x + v[0] * resto, y + v[1] * resto
