@@ -57,5 +57,35 @@ export class Buscador {
     return lejos.length ? { p: null, varios: [L[0].p, ...lejos.map(c => c.p)].slice(0, 6) } : { p: L[0].p, varios: [] };
   }
 }
+// «belgica 42», «c/ Bélgica, nº 42» o «42 belgica» → { calle: 'belgica', num: '42' }. Lo que venga detrás (piso, puerta) sobra
+const RUIDO = new Set(['numero', 'num', 'n', 'no', 'portal']);
+export function direccion(q) {
+  const L = palabras(plano(q).replace(/n[ºo°]\.?\s*(?=\d)/g, ' ').replace(/([a-z]{3,})(\d)/g, '$1 $2')), i = L.findIndex((w, j) => /^\d+[a-z]?$/.test(w) && (j || L.length > 1)); if (i < 0) return null;
+  const calle = (i ? L.slice(0, i) : L.slice(1)).filter(w => !RUIDO.has(w)).join(' '), letra = i && /^\d+$/.test(L[i]) && /^[a-z]$/.test(L[i + 1] || '') ? L[i + 1] : '';
+  return utiles(calle).some(w => w.length > 1) ? { calle, num: L[i], letra } : null;
+}
+const VIAS = new Set(['calle', 'avenida', 'plaza', 'paseo', 'travesia', 'bajada', 'carretera', 'camino', 'callejon', 'pasaje', 'cuesta', 'glorieta', 'ronda']);
+// Los portales de verdad de cada calle. Un número que no está no se calcula: se dice y se enseñan los más cercanos
+export class Portales {
+  constructor(D) { this.L = Object.entries(D).map(([n, s]) => { const v = s.split(' '), N = new Map(); for (let i = 0; i < v.length; i += 3) N.set(v[i], [+v[i + 1], +v[i + 2]]); return { n, w: palabras(n), N }; }); }
+  // calles que casan con todas las palabras: enteras; si no hay, a medio escribir; si no, con erratas
+  calles(q) {
+    const U = utiles(q), tipo = e => U.filter(w => VIAS.has(w) && !e.w.includes(w)).length, da = f => this.L.filter(e => { const R = U.filter(w => !VIAS.has(w) || e.w.includes(w)); return R.some(w => !VIAS.has(w)) && R.every(w => e.w.some(z => f(w, z))); });
+    let C = da((w, z) => z === w), dudosa = false; if (!C.length) C = da((w, z) => z.startsWith(w)); if (!C.length) { C = da(parecida); dudosa = true; }
+    const sobra = e => e.w.filter(w => !VACIAS.has(w) && !VIAS.has(w) && !U.includes(w)).length, orden = e => tipo(e) * 4 + sobra(e) * 2 + (e.w[0] === 'calle' ? 0 : 1);
+    C = C.map(e => [orden(e), e]).sort((a, b) => a[0] - b[0] || a[1].n.length - b[1].n.length).map(e => e[1]); C.dudosa = dudosa; C.justa = C.length && !dudosa && sobra(C[0]) === 0; return C;
+  }
+  // null si no es una dirección. `si`: ese portal; `no`: los más cercanos cuando falta; `falta`: qué calle no lo tiene
+  busca(q) {
+    const d = direccion(q); if (!d) return null; let C = this.calles(d.calle); if (!C.length) return null; const { dudosa, justa } = C;
+    // «burgos 3» es la calle Burgos: si el nombre está completo, las que solo lo contienen no estorban
+    if (justa) C = C.filter(e => e.w.every(w => VACIAS.has(w) || VIAS.has(w) || utiles(d.calle).includes(w)));
+    const p = (e, k) => ({ t: 'sitio', k: 'portal', n: `${e.n} ${k.toUpperCase()}`, x: e.N.get(k)[0], y: e.N.get(k)[1] }), si = [];
+    for (const e of C) { const k = [d.num + d.letra, d.num].find(k => e.N.has(k)); if (k) si.push(p(e, k)); }
+    if (si.length) return { si: si.slice(0, 6), no: [], dudosa, falta: '' };
+    const e = C[0], v = parseInt(d.num), K = [...e.N.keys()], mismo = K.filter(k => parseInt(k) === v), sigue = K.filter(k => k.startsWith(d.num) && !mismo.includes(k)).slice(0, 3), cerca = K.filter(k => (parseInt(k) - v) % 2 === 0 && !mismo.includes(k)).sort((a, b) => Math.abs(parseInt(a) - v) - Math.abs(parseInt(b) - v)).slice(0, 3);
+    return { si: [], no: [...new Set([...mismo.slice(0, 4), ...cerca, ...sigue])].map(k => p(e, k)), dudosa, falta: e.n, num: d.num };
+  }
+}
 // ¿lo que ha devuelto un buscador de fuera se llama de verdad como lo que se pidió?
 export const seLlama = (q, nombre) => { const N = palabras(nombre); return utiles(q).every(w => /^\d+[a-z]?$/.test(w) || w === 'avila' || N.includes(w)); };
