@@ -14,7 +14,7 @@ from plano_fondo import cajas, fondo
 
 AQUI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RED = json.load(open(os.path.join(AQUI, 'red.json')))
-COL = {'1': '#ED1C24', '2': '#00A550', '3': '#2E3092', '4': '#F58326', '5': '#A54686', '6': '#EC008B', 'B': '#804000'}  # B es la 11: una letra por línea en los TRAMOS
+COL = {'1': '#ED1C24', '2': '#00A550', '3': '#2E3092', '4': '#F58326', '5': '#A54686', '6': '#EC008B', 'B': 'var(--l11)'}  # B es la 11: una letra por línea en los TRAMOS
 # lw, grosor de línea; SEP, distancia entre líneas en paralelo; FS, letra
 LW, SEP, FS, FB = 14, 17, 27, 29
 llano = lambda t: re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode()).strip()
@@ -87,8 +87,8 @@ PAR = [
 ]
 ALIAS = {'Centro de Formación': ['Centro de Formación Junta CyL'], 'Hospital Nuestra Señora de Sonsoles': ['Hospital Nuestra Señora de Sonsoles'], 'Avenida de Madrid / Julio Jiménez': ['Avenida de Madrid', 'Julio Jiménez'], 'Centro Universitario': ['Centro Universitario'], 'Escuela Universitaria de Educación': ['Escuela Universitaria de Educación'], 'Cordel de las Moruchas': ['Cordel de las Moruchas']}
 # rótulos negros: parada, centro del rótulo, texto, líneas que empiezan ahí
-CAB = [(SV, SV, 'San|Vicente', '', 'San Vicente'), (PE, PE, 'Puente de|la Estación', '', 'Puente de la Estación'), (SN, SN, 'San Nicolás', '1B', 'San Nicolás'), (ES, ES, 'Escuela|de Policía', '146', 'Escuela de Policía'), ((1400, 690), (1400, 690), 'Camino Viejo|del Cementerio', '', 'Camino Viejo del Cementerio'), ((700, 300), (700, 280), 'Centro|Universitario', '2', 'Centro Universitario'), ((2680, 240), (2720, 230), 'El Pinar', '4B', 'El Pinar'), ((2710, 3080), (2710, 3080), 'Igualdad', '6', 'Igualdad')]
-NUM = [('5', (560, 1320)), ('3', (1430, 1308)), ('1', (930, 1380)), ('2', (840, 440)), ('4', (2090, 350)), ('2', (2040, 1000)), ('4', (2700, 1500)), ('4', (4420, 930)), ('6', (3600, 660)), ('6', (3880, 300)), ('3', (2620, 2600)), ('5', (760, 2220)), ('2', (2470, 2269)), ('6', (1130, 2770)), ('6', (2110, 3130)), ('1', (1200, 2320)), ('1', (1400, 1590)), ('B', (640, 2400)), ('B', (2520, 780)), ('B', (2160, 1492)), ('B', (1568, 1070))]
+CAB = [(SV, SV, 'San|Vicente', '', 'San Vicente'), (PE, PE, 'Puente de|la Estación', '', 'Puente de la Estación'), (SN, SN, 'San Nicolás', '1', 'San Nicolás'), (ES, ES, 'Escuela|de Policía', '146', 'Escuela de Policía'), ((1400, 690), (1400, 690), 'Camino Viejo|del Cementerio', '', 'Camino Viejo del Cementerio'), ((700, 300), (700, 280), 'Centro|Universitario', '2', 'Centro Universitario'), ((2680, 240), (2720, 230), 'El Pinar', '4', 'El Pinar'), ((2710, 3080), (2710, 3080), 'Igualdad', '6', 'Igualdad')]
+NUM = [('5', (560, 1320)), ('3', (1430, 1308)), ('1', (930, 1380)), ('2', (840, 440)), ('4', (2090, 350)), ('2', (2040, 1000)), ('4', (2700, 1500)), ('4', (4420, 930)), ('6', (3600, 660)), ('6', (3880, 300)), ('3', (2620, 2600)), ('5', (760, 2220)), ('2', (2470, 2269)), ('6', (1130, 2770)), ('6', (2110, 3130)), ('1', (1200, 2320)), ('1', (1400, 1590)), ('B', (640, 2400)), ('B', (2520, 780))]
 FLE = [((1400, 1760), 90), ((1200, 1960), -90), ((1210, 1380), 0), ((760, 2420), -90), ((1200, 2480), 90), ((960, 700), 90), ((1260, 800), 0), ((1230, 560), 180), ((2048, 1210), -90), ((1551, 1250), -90), ((4070, 1100), 90), ((4420, 1130), -90), ((3600, 820), -90), ((3780, 400), -45), ((4060, 300), 0), ((1600, 3210), 90), ((1660, 3360), 0), ((1660, 3420), -135), ((2460, 2980), 45), ((2700, 2700), 180), ((2390, 2268), 0), ((1980, 2200), -135), ((1500, 2530), 90)]
 
 class Plano:
@@ -164,7 +164,7 @@ class Plano:
     def svg(s):
         tin, pap = 'var(--tin)', 'var(--pap)'; o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{s.W0} {s.H0} {s.W - s.W0 + 300} {s.H - s.H0 + 130}" font-family="Overpass,sans-serif">']; o.append(fondo())
         o.append('<g stroke-linejoin="round" stroke-linecap="round" fill="none">')
-        for l in ('B', '5', '3', '6', '4', '2', '1'): d = ''.join(s.curva(P) for P in s.sal[l]); o.append(f'<g data-l="{num.n.get(l, l)}"><path d="{d}" stroke="{pap}" stroke-width="{LW + 5}"/><path d="{d}" stroke="{COL[l]}" stroke-width="{LW}"/></g>')
+        for l in ('B', '5', '3', '6', '4', '2', '1'): d = ''.join(s.curva(P) for P in s.sal[l]); o.append(f'<g data-l="{num.n.get(l, l)}"><path d="{d}" stroke="{pap}" stroke-width="{LW + 5 if l != 'B' else 9}"/><path d="{d}" stroke="{COL[l]}" stroke-width="{LW if l != 'B' else 5}"/></g>')
         o.append('</g>'); ray = {}; pt = ''
         for q, c in zip(s.pun, s.rot):
             a, b = q['p0'], q['p1']
@@ -185,7 +185,7 @@ class Plano:
             for i, l in enumerate(ls): o.append(num(l, x + w / 2 - 26 - (len(ls) - 1 - i) * 42, y, .95))
         o.append(LEYENDA()); o += [f'<circle data-p="{i}" cx="{x:.0f}" cy="{y:.0f}" r="1" fill="none"/>' for i, x, y in s.hits]; return ''.join(o) + '</svg>'
 
-def num(l, x, y, k=1): l = num.n.get(l, l); w = 40 * k if len(l) < 2 else 50 * k; return f'<rect x="{x - w / 2:.0f}" y="{y - 20 * k:.0f}" width="{w:.0f}" height="{40 * k:.0f}" rx="5" fill="{COL["B" if l == "11" else l]}" stroke="var(--pap)" stroke-width="3"/><text x="{x}" y="{y + 11 * k:.0f}" text-anchor="middle" font-size="{31 * k:.0f}" font-weight="900" fill="{"#000" if l == "4" else "#fff"}">{l}</text>'
+def num(l, x, y, k=1): l = num.n.get(l, l); w = 40 * k if len(l) < 2 else 50 * k; return f'<rect x="{x - w / 2:.0f}" y="{y - 20 * k:.0f}" width="{w:.0f}" height="{40 * k:.0f}" rx="5" fill="{COL["B" if l == "11" else l]}" stroke="var(--pap)" stroke-width="3"/><text x="{x}" y="{y + 11 * k:.0f}" text-anchor="middle" font-size="{31 * k:.0f}" font-weight="900" fill="{"#000" if l == "4" else "var(--t11)" if l == "11" else "#fff"}">{l}</text>'
 num.n = {'B': '11'}
 def dist(p, a, b): k = math.dist(a, b) ** 2; t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / k)) if k else 0; return math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
 def pisa(a, b, m): return a[0] < b[2] + m and b[0] < a[2] + m and a[1] < b[3] + m and b[1] < a[3] + m
@@ -202,7 +202,7 @@ def LEYENDA():
     x, y = 3640, 2080; t = lambda dx, dy, n, fs=30, w=600: f'<text x="{x + dx}" y="{y + dy}" font-size="{fs}" font-weight="{w}" fill="var(--tin)">{n}</text>'; o = t(0, 0, 'Ávilabus', 74, 900)
     for i, (l, n) in enumerate((('1', 'San Nicolás – Escuela de Policía'), ('2', 'Centro Universitario – Hospital Provincial'), ('3', 'Circular'), ('4', 'El Pinar – Escuela de Policía'), ('5', 'Circular, al revés que la 3'), ('6', 'Igualdad – Escuela de Policía'))): o += num(l, x + 22, y + 70 + i * 62) + t(62, 81 + i * 62, n)
     y += 550; o += f'<path d="M{x} {y}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path d="M{x + 22} {y}V{y - 18}" stroke="{COL["1"]}" stroke-width="11"/>'; o2 = lambda dy, n: f'<text x="{x + 62}" y="{y + dy}" font-size="30" font-weight="600" fill="var(--tin)">{n}</text>'
-    return o + num('11', x + 22, y - 106) + o2(-95, 'El Pinar – Aldea del Rey Niño.') + o2(-62, 'Para en El Pinar, San Francisco, San Vicente y San Nicolás') + o2(10, 'Para una línea') + f'<circle cx="{x + 22}" cy="{y + 62}" r="11" fill="var(--pap)" stroke="var(--tin)" stroke-width="6"/>' + o2(72, 'Paran varias') + f'<path d="M{x} {y + 124}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path transform="translate({x + 20} {y + 124})" d="M-5-7 7 0-5 7z" fill="#fff"/>' + o2(134, 'Un solo sentido') + o2(196, 'La 2, solo laborables')
+    return o + num('11', x + 22, y - 106) + o2(-95, 'El Pinar – Aldea del Rey Niño').replace('var(--tin)', 'var(--t11)') + o2(10, 'Para una línea') + f'<circle cx="{x + 22}" cy="{y + 62}" r="11" fill="var(--pap)" stroke="var(--tin)" stroke-width="6"/>' + o2(72, 'Paran varias') + f'<path d="M{x} {y + 124}H{x + 44}" stroke="{COL["1"]}" stroke-width="14"/><path transform="translate({x + 20} {y + 124})" d="M-5-7 7 0-5 7z" fill="#fff"/>' + o2(134, 'Un solo sentido') + o2(196, 'La 2, solo laborables')
 def hace():
     s = Plano()
     for l, V in VIAS.items():

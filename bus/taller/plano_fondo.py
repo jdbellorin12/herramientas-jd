@@ -69,10 +69,24 @@ def plaza(): return f'<rect x="-17" y="-17" width="34" height="34" rx="4" fill="
 def grande(): return f'<rect x="-25" y="-19" width="50" height="38" rx="4" fill="{T}"/><rect x="-15" y="-9" width="30" height="18" fill="{G}"/>'
 def ucav(): return f'<path d="M0-24 38-8 0 8-38-8Z" fill="{T}"/><path d="M-20 4V17Q0 30 20 17V4L0 13Z" fill="{T}"/><path d="M33-6V16" stroke="{T}" stroke-width="5" stroke-linecap="round"/>'
 
+def piedra(L): return caras(L, 1, 0, 0, 2.5)
+def arco(x, y, w, h): return f'<path d="M{x - w} {y}V{y - h}Q{x - w} {y - h - w} {x} {y - h - w * 1.3:.0f}Q{x + w} {y - h - w} {x + w} {y - h}V{y}Z" fill="var(--dib)"/>'
+def catedral():
+    """La Catedral: una torre acabada y la otra a medias, que es lo que la distingue."""
+    return piedra([(G2, [(-34, 30), (-34, -34), (-10, -34), (-10, 30)]), (G2, [(10, 30), (10, -8), (34, -8), (34, 30)]), (G1, [(-10, 30), (-10, -12), (0, -22), (10, -12), (10, 30)])]) + '<path d="M-34-34v-12M-26-34v-7M-18-34v-7M-10-34v-12" stroke="var(--dib)" stroke-width="4" stroke-linecap="round"/><path d="M-26-10v-12M-18-10v-12M22 14V4" stroke="var(--dib)" stroke-width="4"/><circle cy="-4" r="4.500" fill="var(--dib)"/>' + arco(0, 30, 6, 10)
+def encarnacion():
+    """La Encarnación: tejado bajo y espadaña con su campana."""
+    return piedra([(G1, [(-40, 30), (-40, 2), (40, 2), (40, 30)]), ('light-dark(#b8694a,#a55a3d)', [(-45, 2), (-36, -10), (36, -10), (45, 2)]), (G2, [(-13, -10), (-13, -28), (0, -40), (13, -28), (13, -10)])]) + arco(0, -13, 5, 8) + arco(0, 30, 7, 9) + '<path d="M-27 11v9M27 11v9" stroke="var(--dib)" stroke-width="5"/>'
+def tomas():
+    """Santo Tomás: fachada entre dos contrafuertes, con el rosetón y el arco grande de la entrada."""
+    return piedra([(G1, [(-22, 32), (-22, -26), (22, -26), (22, 32)]), (G2, [(-32, 32), (-32, -34), (-20, -34), (-20, 32)]), (G2, [(20, 32), (20, -34), (32, -34), (32, 32)])]) + '<circle cy="-10" r="8" fill="var(--dib)"/><circle cy="-10" r="3" fill="light-dark(#ffe9a3,#ffe08a)"/>' + arco(0, 32, 11, 10)
+
 SITIOS = [
     (lienzo, 508, 1180, 'Lienzo Norte', 0, 62, 'middle'), (postes, 305, 1180, 'Los Cuatro|Postes', 0, 68, 'middle'), (conser, 3478, 795, 'Conservatorio', 0, 52, 'middle'), (plaza, 1010, 1610, 'El Chico', 28, 9, 'start'), (grande, 1482, 1745, 'El Grande', 36, 9, 'start'), (bandera, 2812, 925, 'Rotonda|Bandera de España', 0, -86, 'middle'),
     (bolsa, 4010, 440, 'Carrefour|El Bulevar', 42, -2, 'start'), (tienda, 4165, 855, 'Decathlon', 44, 10, 'start'), (burger, 4165, 935, 'Burger King', 44, 10, 'start'),
     (pato, 2850, 2380, 'Parque de|Los Patos', 0, 58, 'middle'), (pato, 3100, 1095, 'Parque de|Las Hervencias', 0, 58, 'middle'), (toros, 800, 2768, '', 0, 0, 'middle'), (estadio, 925, 2765, 'Estadio', 48, 9, 'start'), (ucav, 700, 385, 'UCAV', 0, 54, 'middle'),
+    (ucav, 690, 690, 'Universidad|de la Mística', 0, 54, 'middle'), (ucav, 1065, 628, 'UNED', 46, 9, 'start'), (ucav, 2618, 2222, 'USAL Educación|y Turismo', 46, -4, 'start'), (ucav, 2905, 2222, 'USAL Politécnica|y Enfermería', 46, -4, 'start'),
+    (catedral, 1212, 1622, 'Catedral', 0, 56, 'middle'), (encarnacion, 1160, 703, 'La Encarnación', 0, 56, 'middle'), (tomas, 2130, 2350, 'Santo Tomás', 0, 60, 'middle'),
 ]
 # rótulos sueltos: x, y, texto, giro, color
 SUELTOS = [(405, 1300, 'Río Adaja', -90, 'var(--riot)'), (3300, 3338, 'Río Chico', 0, 'var(--riot)'), (1700, 2798, 'Río Chico', 0, 'var(--riot)'), (312, 2752, 'El Soto', -45, 'var(--vert)'), (553, 930, 'Camino de Fuentes Claras', -90, 'var(--cam2)'), (3420, 1722, 'Vía del tren a Madrid', 0, 'var(--sua)'), (1186, 215, 'A Salamanca', -90, 'var(--sua)'), (1546, 215, 'A Medina', -90, 'var(--sua)'), (2275, 1405, 'San Antonio', 0, 'var(--vert)')]
