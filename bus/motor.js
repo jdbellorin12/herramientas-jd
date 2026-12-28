@@ -10,7 +10,7 @@ export class Pie {
     for (let i = 0; i < n; i++) { this.X[i] = M.n[2 * i] / 10; this.Y[i] = M.n[2 * i + 1] / 10; }
     this.ady = Array.from({ length: n }, () => []); this.nm = M.nm; const h = i => M.h ? M.h[i] / 10 : 0; this.h = h; this.red = new Map(); this.B = 80;
     for (const w of [...M.w, ...(M.p || []).map(([esc, nom, ...v]) => [esc ? 10 : 9, 0, nom, ...v])]) { if (w[0] === 0) continue; for (let i = 4; i < w.length; i++) { const a = w[i - 1], b = w[i], l = Math.hypot(this.X[a] - this.X[b], this.Y[a] - this.Y[b]); if (l < .01) continue;
-      const t = { a, b, l, nom: w[2], cl: w[0] }, d = h(b) - h(a); this.ady[a].push([b, l, d]); this.ady[b].push([a, l, -d]);
+      const t = { a, b, l, nom: w[2], cl: w[0] }, d = h(b) - h(a); this.ady[a].push([b, l, d, t]); this.ady[b].push([a, l, -d, t]);
       const v = new Set(), m = Math.ceil(l / 30); for (let q = 0; q <= m; q++) v.add(Math.floor((this.X[a] + (this.X[b] - this.X[a]) * q / m) / this.B) + '_' + Math.floor((this.Y[a] + (this.Y[b] - this.Y[a]) * q / m) / this.B)); for (const k of v) { if (!this.red.has(k)) this.red.set(k, []); this.red.get(k).push(t); } } }
     // escaleras mecánicas: solo de subida, y solo las que estén en `usa` (en marcha a esa hora y sin avería)
     this.esc = (M.esc || []).map(e => ({ ...e, l: e.v.slice(1).reduce((s, b, i) => s + Math.hypot(this.X[b] - this.X[e.v[i]], this.Y[b] - this.Y[e.v[i]]), 0), sube: Math.round(h(e.v.at(-1)) - h(e.v[0])) })); this.usa = new Set(); this.mecA = new Map(); this.mecDe = new Map();
@@ -46,7 +46,16 @@ export class Pie {
   // metros que se suben a pie en ese camino
   subida(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return 0; if (g.t === R.e.t) return this.cuesta(g.t, Math.abs(g.s - R.e.s), (R.alReves ? -1 : 1) * Math.sign(g.s - R.e.s)); return this.punta(R, g).s; }
   // de R a p, siempre en ese orden (si R es «al revés», se anda en el contrario)
-  camino(R, p) { const g = p.g || this.engancha(p.x, p.y); if (!g || !R.e) return [[R.x, R.y], [p.x, p.y]]; const F = [[p.x, p.y], [g.x, g.y]]; if (g.t !== R.e.t) { let i = this.punta(R, g).i; while (i != null) { const z = i % this.X.length; F.push([this.X[z], this.Y[z]]); const m = R.por.get(i); if (m) { const V = m.v.slice(1, -1); for (const k of R.alReves ? V : V.reverse()) F.push([this.X[k], this.Y[k]]); } i = R.de.get(i); } } F.push([R.e.x, R.e.y], [R.x, R.y]); return F.reverse(); }
+  camino(R, p) { return this.trazado(R, p).P; }
+  // el nombre de una acera o senda es el de la calle que lleva al lado, si va paralela y pegada
+  nombre(t) { if (this.nm[t.nom]) return this.nm[t.nom]; if (t.cerca !== undefined) return t.cerca; const x = (this.X[t.a] + this.X[t.b]) / 2, y = (this.Y[t.a] + this.Y[t.b]) / 2, ux = (this.X[t.b] - this.X[t.a]) / t.l, uy = (this.Y[t.b] - this.Y[t.a]) / t.l, I = Math.floor(x / this.B), J = Math.floor(y / this.B); let m = null; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) for (const q of this.red.get((I + a) + '_' + (J + b)) || []) { if (!this.nm[q.nom]) continue; const ax = this.X[q.a], ay = this.Y[q.a], dx = this.X[q.b] - ax, dy = this.Y[q.b] - ay; if (Math.abs(ux * dx + uy * dy) < .87 * q.l) continue; const k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (q.l * q.l))), d = Math.hypot(ax + dx * k - x, ay + dy * k - y); if (d < 16 && (!m || d < m.d)) m = { d, n: this.nm[q.nom] }; } return t.cerca = m ? m.n : ''; }
+  // { P: puntos, E: de cada tramo su calle y su escalera mecánica, cruce: si en ese punto se juntan más de dos calles }
+  trazado(R, p) {
+    const g = p.g || this.engancha(p.x, p.y), sin = { nom: '', esc: null }; if (!g || !R.e) return { P: [[R.x, R.y], [p.x, p.y]], E: [sin], cruce: [false, false] };
+    const F = [[p.x, p.y], [g.x, g.y]], E = [sin], cr = [false, false], n = this.X.length, pon = (x, y, e, c) => { F.push([x, y]); E.push(e); cr.push(c); }, calle = { nom: this.nombre(g.t), esc: null };
+    if (g.t !== R.e.t) { let i = this.punta(R, g).i, sig = calle; while (i != null) { const z = i % n; pon(this.X[z], this.Y[z], sig, this.ady[z].length > 2); const m = R.por.get(i), j = R.de.get(i); if (m) { const V = m.v.slice(1, -1); sig = { nom: '', esc: m.id }; for (const k of R.alReves ? V : V.reverse()) pon(this.X[k], this.Y[k], sig, false); } else if (j != null) { let t = null; for (const q of this.ady[z]) if (q[0] === j % n && (!t || q[1] < t[1])) t = q; sig = { nom: t ? this.nombre(t[3]) : '', esc: null }; } else sig = { nom: this.nombre(R.e.t), esc: null }; i = j; } pon(R.e.x, R.e.y, sig, false); } else pon(R.e.x, R.e.y, calle, false);
+    pon(R.x, R.y, sin, false); return { P: F.reverse(), E: E.reverse(), cruce: cr.reverse() };
+  }
   // escaleras mecánicas por las que pasa ese camino
   mecanicas(R, p) { const g = p.g || this.engancha(p.x, p.y), S = []; if (!g || !R.e || g.t === R.e.t) return S; for (let i = this.punta(R, g).i; i != null; i = R.de.get(i)) if (R.por.get(i)) S.push(R.por.get(i)); return R.alReves ? S : S.reverse(); }
 }
