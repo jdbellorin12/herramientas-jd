@@ -9,9 +9,16 @@ export async function llegadas(id) {
   if (vivo.estado === 'no' && Date.now() - vivo.fallo < 60000) return null;
   try { const j = await pide('getTraficosParada?empresa=14&parada=' + encodeURIComponent(id) + '&linea='); const d = (j.data?.traficos || []).map(q => ({ l: String(q.coLinea), fin: String(q.coDestino), des: String(q.dsDestino || ''), ref: String(q.ref), min: +q.minres, hora: String(q.llegada || ''), lat: +q.lat, lon: +q.lon })).filter(q => isFinite(q.min)); vivo.estado = 'si'; vivo.ultimo = Date.now(); cache.set(id, { t: Date.now(), d }); return d; } catch { vivo.estado = 'no'; vivo.fallo = Date.now(); return null; }
 }
+// Paradas desde las que se ven todos los autobuses en marcha: una cada diez, más o menos, de cada línea
+export function antenas(N) {
+  let faltan = []; N.rutas.forEach((r, i) => { const n = r.st.length; if (n < 8) return; for (let j = 7; j < n + 3; j += 10) faltan.push([i, Math.min(j, n - 2)]); });
+  const sirve = (id, [i, j]) => N.p[id].r.some(([a, b]) => a === i && Math.abs(b - j) <= 4), ids = [];
+  while (faltan.length) { let m = null, c = 0; for (const id in N.p) { const x = faltan.filter(z => sirve(id, z)).length; if (x > c) { c = x; m = id; } } if (!m) break; ids.push(m); faltan = faltan.filter(z => !sirve(m, z)); }
+  return ids;
+}
 // Une cada llegada en vivo con su viaje del horario y anota el retraso o adelanto
 export function aplica(N, f, id, L, ahora) {
-  const usado = new Set(); for (const q of L) { const t = q.hora ? +q.hora.slice(0, 2) * 60 + +q.hora.slice(3, 5) + (+q.hora.slice(6, 8) || 0) / 60 : ahora + q.min; let m = null; for (const [i, j] of N.p[id].r) { const r = N.rutas[i]; if (r.l !== q.l || j === r.st.length - 1) continue; const bien = r.st.at(-1) === q.fin; N.dia(f).v[i].forEach((v, k) => { if (v[j] == null || usado.has(i + '|' + k)) return; const e = Math.abs(v[j] - t); if (e <= 14 && (!m || e + (bien ? 0 : 20) < m.e)) m = { e: e + (bien ? 0 : 20), i, j, k, d: t - v[j] }; }); } if (m) { usado.add(m.i + '|' + m.k); N.retraso[f + '|' + m.i + '|' + m.k] = { j: m.j, m: m.d, cuando: Date.now() }; q.viaje = m; } }
+  const usado = new Set(); for (const q of L) { const t = q.hora ? +q.hora.slice(0, 2) * 60 + +q.hora.slice(3, 5) + (+q.hora.slice(6, 8) || 0) / 60 : ahora + q.min; let m = null; for (const [i, j] of N.p[id].r) { const r = N.rutas[i]; if (r.l !== q.l || j === r.st.length - 1) continue; const bien = r.st.at(-1) === q.fin; N.dia(f).v[i].forEach((v, k) => { if (v[j] == null || usado.has(i + '|' + k)) return; const e = Math.abs(v[j] - t); if (e <= 14 && (!m || e + (bien ? 0 : 20) < m.e)) m = { e: e + (bien ? 0 : 20), i, j, k, d: t - v[j] }; }); } if (m) { usado.add(m.i + '|' + m.k); const cl = f + '|' + m.i + '|' + m.k, v = N.retraso[cl]; if (!v || m.j <= v.j || Date.now() - v.cuando > 20000) N.retraso[cl] = { j: m.j, m: m.d, cuando: Date.now() }; q.viaje = m; } }
 }
 export async function posiciones(N, M, ids) { const B = new Map(); const R = await Promise.all(ids.map(llegadas)); for (const L of R) for (const q of L || []) if (q.lat > 40 && q.lon < -4) if (!B.has(q.ref) || q.min < B.get(q.ref).m) B.set(q.ref, { l: q.l, fin: q.fin, m: q.min, x: (q.lon - M.lon) * M.kx, y: (q.lat - M.lat) * M.ky, ref: q.ref }); return [...B.values()]; }
 // Horario oficial de una fecha concreta, tal como esté publicado en ese momento

@@ -1,10 +1,11 @@
 import { dst } from './destinos.js';
 import { creaDiario } from './diario.js';
+import { mejorRuta } from './recalcula.js';
 import { voy, deArchivo, deClave, alAbrir, agenda } from './voyager.js';
 import * as JUL from './julian.js';
 import { Pie, Red, SUAVE, cuestan, planifica, planCita, accesos, fiabilidad, esperaMax, reparto, iso, tipoDia, PASO } from './motor.js';
 import { Mapa, tinta } from './mapa.js';
-import { vivo, llegadas, aplica, posiciones, horarioDia } from './vivo.js';
+import { vivo, llegadas, antenas, aplica, posiciones, horarioDia } from './vivo.js';
 import { FLOTA, MODELO, modeloDe } from './flota.js';
 import * as SON from './sonido.js';
 import { tabla, mueve as mueveP } from './plano.js';
@@ -101,15 +102,22 @@ const ganaPie = r => { const q = r?.op?.[0], c = m => S.suave ? cuestan(m || 0) 
 async function rutas(Q, sigue = () => true) {
   const h = ahora(); const f = Q.modo === 'ahora' ? h.f : Q.fecha && Q.fecha >= h.f ? Q.fecha : h.f, t = Q.modo === 'ahora' ? Math.floor(h.m) : +Q.hora.slice(0, 2) * 60 + +Q.hora.slice(3, 5);
   P.usa = escActivas(f, t); P.suave = S.suave ? SUAVE : 0; const A = accede(Q.desde), B = accede(Q.hasta, true), origen = { x: Q.desde.x, y: Q.desde.y }, andar = P.hasta(B.R, origen), ids = L => L.map(e => e.id), pieDest = s => Math.ceil(P.hasta(B.R, N.p[s]) / PASO);
-  if (f === h.f && Math.abs(t - h.m) < 90 && vivo.estado !== 'no') { const cer = [...A.L].sort((a, b) => a[1] - b[1]).slice(0, 5); await Promise.all(cer.map(async ([s]) => { const L = await llegadas(s); if (L) { aplica(N, f, s, L, h.m); aprende(f, L); } })); }
+  if (f === h.f && Math.abs(t - h.m) < 90 && vivo.estado !== 'no') { const cer = [...A.L].sort((a, b) => a[1] - b[1]).slice(0, 5).map(z => z[0]); await directoDe([...new Set([...cer, ...TODOS()])], f, h.m); }
   if (!sigue()) return null;
   const corte = corteDe(f, t), o = { f, t, acc: A.L, egr: B.L, andar, corte, rep, pieDest, alza: S.suave ? alzas(A, B) : null, colchon: Q.colchon, ahora: f === h.f ? h.m : null }; let r, ff = f;
   const mete = q => { q.f = ff; q.mec = { acc: q.acc[1] ? ids(P.mecanicas(A.R, N.p[q.tramos[0].a])) : [], egr: q.egr[1] ? ids(P.mecanicas(B.R, N.p[q.tramos.at(-1).b])) : [] }; q.fia ||= fiabilidad(N, q, { ...o, f: ff, cita: Q.modo === 'llegar' ? t : null }); q.esp = esperaMax(q, 0, { cita: Q.modo === 'llegar' ? t : null, pieDest }); return q; };
+  const busca = () => {
   if (Q.modo === 'llegar') { r = planCita(N, o); if (f === h.f) r.op = r.op.filter(q => q.dep >= h.m - 1); r.op.forEach(mete); }
   else { let x = t; for (let i = 0; i < 26; i++) { r = planifica(N, { ...o, f: ff, t: x, modo: 'salir' }); if (r.op.length) break; x += 75; if (x > 1440) { x = 360; ff = masDias(ff, 1); } } r.op.forEach(mete); if (r.op.length && x !== t) r.tarde = true; const nt = q => q.nota + (q.fia.mala - q.arr) * .35 + q.fia.pierde * 6; r.op.sort((a, b) => nt(a) - nt(b)); }
+  };
+  busca();
+  // el directo de donde habría que cambiar de autobús; si trae algo, se vuelve a calcular
+  if (f === h.f && Math.abs(t - h.m) < 90 && vivo.estado !== 'no' && await directoDe([...new Set(r.op.flatMap(q => q.tramos.slice(1).map(s => s.a)))].slice(0, 8), f, h.m)) { if (!sigue()) return null; ff = f; busca(); }
   const sp = S.suave && andar <= 5200 ? P.subida(B.R, origen) : 0, ahorra = q => sp ? sp - q.sube : 0; r.op = r.op.filter(q => !(q.lento && r.pieMin && q.arr - q.dep >= r.pieMin + cuestan(Math.max(0, ahorra(q)))) && !(andar <= 5200 && q.pie > andar * (ahorra(q) > 9 ? 1 : .7))).slice(0, 6);
   if (andar <= 5200) { r.pieMin = Math.ceil(andar / PASO); r.pie = { m: Math.round(andar), mec: ids(P.mecanicas(B.R, origen)), sube: Math.round(P.subida(B.R, origen)) }; const O = P.desde(Q.hasta.x, Q.hasta.y, 5200, true, S.suave ? 0 : SUAVE), om = P.hasta(O, origen); if (om < Infinity) r.otra = { m: Math.round(om), sube: Math.round(P.subida(O, origen)) }; r.op.forEach(q => { q.anda = r.pieMin; }); } return { ...r, t, f: ff, modo: Q.modo, desde: Q.desde, hasta: Q.hasta, A, B, pieDest, corte };
 }
+const TODOS = () => TODOS.ids ||= antenas(N);
+async function directoDe(ids, f, m) { let hay = false; await Promise.all(ids.map(async i => { const L = await llegadas(i); if (L?.length) { hay = true; aplica(N, f, i, L, m); aprende(f, L); } })); return hay; }
 async function calcula() { if (!S.desde || !S.hasta) { res = null; return; } const n = calcula.n = (calcula.n || 0) + 1, q = await rutas({ desde: S.desde, hasta: S.hasta, modo: S.modo, fecha: S.fecha, hora: S.hora, colchon: S.colchon }, () => n === calcula.n); if (q && n === calcula.n) { res = q; sel = null; } }
 // aprende los retrasos reales de cada línea cuando un autobús está a punto de pasar
 const vistosR = new Set(lee('vistos', [])); function aprende(f, L) { let c = 0; for (const q of L) { if (q.min > 2 || !q.viaje) continue; const k = f + q.viaje.i + '.' + q.viaje.k; if (vistosR.has(k)) continue; vistosR.add(k); const m = Math.max(0, Math.round(q.viaje.d)); (medidas[q.l] ||= {})[m] = (medidas[q.l][m] || 0) + 1; c = 1; } if (c) { guarda('retrasos', medidas); guarda('vistos', [...vistosR].slice(-400)); } }
@@ -230,6 +238,35 @@ function pMarcha() {
   return `<button class="atr" data-a="acaba">${SV.atras}Salir</button>` + c + ir + (fin ? '' : ir ? `<details class="gl"><summary>El viaje entero</summary>${pasos(q)}</details>` : pasos(q)) + '<div class="dos"><button class="bt k" data-a="replan">Otra ruta</button><button class="bt" data-a="acaba">Terminar</button></div>';
 }
 
+// ————— ruta mejor sobre la marcha —————
+let propuesta = null; const noQuiero = new Set(); let destino = null;
+const llave = p => (p.baja || '') + '|' + (p.bus ? p.bus.i + '.' + p.bus.k : 'pie');
+function recalcula() {
+  const antes = propuesta && llave(propuesta); propuesta = null;
+  const h = ahora(); if (!marcha || marcha.q.andando || marcha.f !== h.f) return;
+  const q = marcha.q, f = marcha.f, hr = (s, j) => N.dia(f).v[s.i][s.k][j] + N.ret(f, s.i, s.k, j), i = q.tramos.findIndex(s => h.m < hr(s, s.jb) + .5); if (i < 0) return;
+  if (destino?.de !== marcha.a) { P.usa = escActivas(f, Math.floor(h.m)); P.suave = 0; destino = { de: marcha.a, B: accede(marcha.a, true) }; }
+  const B = destino.B, pieDest = p => Math.ceil(P.hasta(B.R, N.p[p]) / PASO);
+  const s = q.tramos[i], st = N.rutas[s.i].st, gps = yo && Date.now() - yo.t < 25000 && yo.pre < 120 ? yo : null, lejos = j => Math.hypot(N.p[st[j]].x - gps.x, N.p[st[j]].y - gps.y);
+  // dentro del autobús: por el GPS si lo hay; si no, por la hora
+  let dentro = null, acc = null;
+  if (h.m >= hr(s, s.ja) + .4 && !(gps && lejos(s.ja) < 70)) { let j = s.ja; if (gps) { for (let x = s.ja; x <= s.jb; x++) if (lejos(x) < lejos(j)) j = x; } else for (let x = s.ja; x <= s.jb; x++) if (N.dia(f).v[s.i][s.k][x] != null && hr(s, x) <= h.m) j = x; dentro = j; }
+  else if (gps) acc = accede({ x: gps.x, y: gps.y }).L;
+  else acc = !i && h.m < hr(s, s.ja) - q.acc[1] && marcha.de ? accede(marcha.de).L : [[s.a, 0]];
+  const p = mejorRuta(N, { f, t: h.m, q, i, dentro, acc, egr: B.L, pieDest, corte: corteDe(f, Math.floor(h.m)) });
+  if (!p || noQuiero.has(llave(p))) return;
+  propuesta = { ...p, pieDest }; if (antes !== llave(p)) try { navigator.vibrate?.([120, 80, 120]); } catch {}
+}
+function pPropuesta() {
+  const p = propuesta; if (!p) return ''; const b = p.bus, baja = p.baja ? `${p.mismo ? `En el ${esc(p.q.tramos.find(s => s.b === p.baja)?.l || '')} baja` : 'Baja'} en ${nom(p.baja)}` : '';
+  const que = !b ? `${baja} y ve andando.` : p.baja ? `${baja} y coge el ${esc(b.l)} de las ${hm(b.h0)}${b.a === p.baja ? '' : ` en ${nom(b.a)}`}.` : `Coge el ${esc(b.l)} de las ${hm(b.h0)} en ${nom(b.a)}${p.anda > 1 ? ` (a ${p.anda} min)` : ''}.`;
+  return `<div class="gc" style="--c:#00552a;--ct:#fff"><div class="ggg">${p.perdido ? 'Pierdes el enlace' : `Llegas ${p.gana} min antes`}</div><p>${que} Llegas ${hm(p.arr)}.</p></div><div class="dos" style="margin-bottom:14px"><button class="bt" data-a="cambiar">Cambiar</button><button class="bt k" data-a="sigo">Sigo igual</button></div>`;
+}
+function cambia() {
+  const p = propuesta; if (!p) return; propuesta = null;
+  marcha = { ...marcha, q: p.q, cita: null, pies: Object.fromEntries(p.q.tramos.flatMap(s => [s.a, s.b]).map(s => [s, p.pieDest(s)])) }; guarda('marcha', marcha); sel = p.q; viajeMarcha(); pinta(); act.pinta();
+}
+
 // ————— paradas —————
 const esFav = p => S.favs.some(f => f.ids?.[0] === p);
 function pParadas() { const L = yo ? [...N.paradas].map(p => ({ p, d: Math.hypot(p.x - yo.x, p.y - yo.y) })).sort((a, b) => a.d - b.d).slice(0, 8) : []; const f = p => `<button class="fi" data-s="${p.id}"><span class="ic" style="font-weight:800">${esc(p.id)}</span><span><b>${esc(p.n)}</b><span class="pds">${N.lineasDe(p.id).map(l => pdl(l)).join('')}</span></span><span class="d">${prox(p.id)}</span></button>`; return `<button class="lug" data-a="bparada" style="grid-template-columns:1fr"><b class="v">Buscar parada</b></button>${S.favs.length ? '<h2>Favoritas</h2>' + S.favs.flatMap(g => g.ids).map(i => f(N.p[i])).join('') : ''}${L.length ? '<h2>Cerca de ti</h2>' + L.map(q => f(q.p)).join('') : `<h2>Principales</h2>${['51', '35', '52', '48', '37', '1', '87', '116'].map(i => f(N.p[i])).join('')}`}` + DI.lista(); }
@@ -307,7 +344,7 @@ function pinta() {
   $('jul').hidden = S.t !== 'julian'; cont.hidden = S.t === 'julian'; if (S.t === 'julian') { document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === S.t); b.setAttribute('aria-selected', b.dataset.t === S.t); }); if (!$('jul').firstChild) montaJul(); mapa.capas.viaje = null; mapa.capas.pines = []; mapa.capas.lineas = null; mapa.capas.elige = false; pinta.cl = 'jul'; return pasa(); }
   document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === S.t); b.setAttribute('aria-selected', b.dataset.t === S.t); }); const c = mapa.capas; let h; const y = cont.scrollTop, cl = S.t + (vista?.ed ? 'ed' : vista?.pt !== undefined ? 'pt' : JSON.stringify(vista)) + (sel && vista !== 'marcha' ? 's' : '') + (res ? 'r' : '');
   if (S.t === 'ir') h = vista === 'voy' ? pVoy() : vista === 'cor' ? pCor() : vista?.ed ? pEd() : vista?.pt !== undefined ? pPt() : vista === 'marcha' && marcha ? pMarcha() : sel ? pDet() : pIr(); else if (S.t === 'paradas') h = vista?.p ? pParada(vista.p) : pParadas(); else if (S.t === 'plano') h = vista?.p ? pParada(vista.p) : pPlano(); else if (S.t === 'lineas') h = vista?.l ? pLinea(vista.l) : vista?.p ? pParada(vista.p) : pLineas(); else h = pAvisos();
-  if (S.t === 'ir' && vista === 'marcha' && marcha && !c.viaje) viajeMarcha(); if (S.t !== 'ir') { c.viaje = null; c.pines = []; } c.lineas = vista?.l ? new Set([vista.l]) : null; c.sentido = vista?.l ? pLinea.s || N.rutas.find(r => r.l === vista.l)?.s || null : null; c.sel = vista?.p || null; const ab = [...cont.querySelectorAll('details')].map(d => d.open); { const r = rutaVista(); cont.innerHTML = DI.banda(r?.t, r?.f) + h; } if (pinta.cl === cl) { cont.scrollTop = y; cont.querySelectorAll('details').forEach((d, i) => { if (ab[i]) d.open = true; }); } else cont.scrollTop = 0; pinta.cl = cl; if (S.t === 'plano' && !vista) montaPlano();
+  if (S.t === 'ir' && vista === 'marcha' && marcha && !c.viaje) viajeMarcha(); if (S.t !== 'ir') { c.viaje = null; c.pines = []; } c.lineas = vista?.l ? new Set([vista.l]) : null; c.sentido = vista?.l ? pLinea.s || N.rutas.find(r => r.l === vista.l)?.s || null : null; c.sel = vista?.p || null; const ab = [...cont.querySelectorAll('details')].map(d => d.open); { const r = rutaVista(); cont.innerHTML = (S.t === 'ir' && vista === 'marcha' && marcha ? pPropuesta() : '') + DI.banda(r?.t, r?.f) + h; } if (pinta.cl === cl) { cont.scrollTop = y; cont.querySelectorAll('details').forEach((d, i) => { if (ab[i]) d.open = true; }); } else cont.scrollTop = 0; pinta.cl = cl; if (S.t === 'plano' && !vista) montaPlano();
   const pin = vista?.ed ? aXY(vista.ed) : vista?.pt; if (vista?.ed || vista?.pt !== undefined) c.pines = pin ? [pin] : []; c.elige = !!vista?.ed || !!vista?.cual; pasa();
 }
 const ve = (v, enf = true) => { vista = v; pinta(); act.pinta(); if (!enf) return; if (v?.l) { const Q = N.rutas.filter(r => r.l === v.l), X = N.linea[v.l].sh; act.encaja(Q.length ? Q.flatMap(r => r.st.map(s => [N.p[s].x, N.p[s].y])) : X.flatMap(s => { const o = []; for (let i = 0; i < s.length; i += 2) o.push([s[i] / 10, s[i + 1] / 10]); return o; })); } else if (v?.p) { const p = N.p[v.p]; m3 && act === m3 ? (q => m3.mira(q.cx ?? q.x, q.cy ?? q.y, q.a, 74, .46))(m3.ppi[p.id]) : mapa.va({ x: p.x, y: -p.y, z: .8 }); refresca(); } };
@@ -353,7 +390,7 @@ cont.addEventListener('click', e => { e.target.closest('[data-avi]')?.classList.
   if (d.p) abreBusca(d.p, p => pon(d.p, p)); else if (d.m) { S.modo = d.m; if (d.m === 'salir' && !res) S.hora = hm(ahora().m).slice(0, 5); res = null; salva(); pinta(); buscaRuta(); } else if (d.c) { S.colchon = +d.c; salva(); res = null; pinta(); buscaRuta(); }
   else if (d.o) { sel = d.o === 'pie' ? { andando: true } : res.op[d.o]; pinta(); encuadra(); }
   else if (d.s) { if (S.t === 'ir') S.t = 'paradas'; pParada.tipo = null; ve({ p: d.s, de: vista?.l }); } else if (d.n) { pLinea.s = null; ve({ l: d.n }); } else if (d.v) { pLinea.s = d.v; ve(vista, false); } else if (d.d) { pParada.tipo = d.d; pinta(); }
-  else if (d.a === 'cambia') { [S.desde, S.hasta] = [S.hasta, S.desde]; salva(); res = null; pinta(); buscaRuta(); } else if (d.a === 'atras') atras(); else if (d.a === 'avisos') { S.t = 'avisos'; vista = null; sel = null; pinta(); act.pinta(); } else if (d.a === 'noinst') { guarda('sininst', true); pinta(); } else if (d.a === 'empieza') empieza(sel); else if (d.a === 'acaba') { marcha = null; guarda('marcha', null); vista = null; sel = null; gps(false); pinta(); encuadra(); } else if (d.a === 'replan') { marcha = null; guarda('marcha', null); vista = null; sel = null; S.modo = 'ahora'; (async () => { const p = await ubica(true); if (p) S.desde = p; pinta(); buscaRuta(); })(); }
+  else if (d.a === 'cambia') { [S.desde, S.hasta] = [S.hasta, S.desde]; salva(); res = null; pinta(); buscaRuta(); } else if (d.a === 'atras') atras(); else if (d.a === 'avisos') { S.t = 'avisos'; vista = null; sel = null; pinta(); act.pinta(); } else if (d.a === 'noinst') { guarda('sininst', true); pinta(); } else if (d.a === 'empieza') { noQuiero.clear(); propuesta = null; empieza(sel); refresca(); } else if (d.a === 'cambiar') cambia(); else if (d.a === 'sigo') { if (propuesta) noQuiero.add(llave(propuesta)); propuesta = null; pinta(); } else if (d.a === 'acaba') { marcha = null; guarda('marcha', null); vista = null; sel = null; gps(false); pinta(); encuadra(); } else if (d.a === 'replan') { marcha = null; guarda('marcha', null); vista = null; sel = null; S.modo = 'ahora'; (async () => { const p = await ubica(true); if (p) S.desde = p; pinta(); buscaRuta(); })(); }
   else if (d.a === 'bparada') abreBusca('parada', p => ve({ p: p.ids[0] })); else if (d.a === 'fav') { const i = vista.p; if (esFav(i)) S.favs = S.favs.filter(f => f.ids[0] !== i); else S.favs.push({ t: 'parada', n: N.p[i].n, ids: [i], x: N.p[i].x, y: N.p[i].y }); salva(); pinta(); } else if (d.a === 'desdeaqui' || d.a === 'hastaaqui') { const p = N.p[vista.p]; pon(d.a === 'desdeaqui' ? 'desde' : 'hasta', { t: 'parada', n: p.n, ids: [p.id], x: p.x, y: p.y }); } });
 cont.addEventListener('input', e => { if (e.target.id === 'edn' && vista?.ed) vista.ed.n = e.target.value; });
 cont.addEventListener('change', e => { if (e.target.id === 'voyf') { const f = e.target.files[0]; if (f) { di('Leyendo la copia…'); traeVO(() => deArchivo(f, calleDe)).then(() => { di('Destinos traídos'); pinta(); }, x => di(x.message)); } return; } if (e.target.id === 'hora' && e.target.value) S.hora = e.target.value; else if (e.target.id === 'fecha') S.fecha = e.target.value; else return; salva(); buscaRuta(); });
@@ -372,7 +409,21 @@ addEventListener('resize', () => alto(alto.v));
 // ————— autobuses en el mapa: posición real si la hay; si no, la que les toca por horario —————
 function busesHorario() { const h = ahora(), o = []; N.rutas.forEach((r, i) => N.dia(h.f).v[i].forEach((v, k) => { let a = -1, b = -1; for (let j = 0; j < v.length; j++) { if (v[j] == null) continue; const t = v[j] + N.ret(h.f, i, k, j); if (t <= h.m) a = j; else { b = j; break; } } if (a < 0 || b < 0) return; const ta = v[a] + N.ret(h.f, i, k, a), tb = v[b] + N.ret(h.f, i, k, b), L = []; for (let j = a; j < b; j++) for (let q = 0; q < r.seg[j].length; q += 2) L.push([r.seg[j][q] / 10, r.seg[j][q + 1] / 10]); let T = 0; for (let q = 1; q < L.length; q++) T += Math.hypot(L[q][0] - L[q - 1][0], L[q][1] - L[q - 1][1]); const D = Math.max(.7, tb - ta), dw = Math.min(.28, D * .3), z = Math.min(1, Math.max(0, (h.m - ta - dw) / (D - dw))); let s = T * (z < .2 ? z * z / .32 : z > .8 ? 1 - (1 - z) * (1 - z) / .32 : (z - .1) / .8); for (let q = 1; q < L.length; q++) { const dx = L[q][0] - L[q - 1][0], dy = L[q][1] - L[q - 1][1], l = Math.hypot(dx, dy); if (l && (s <= l || q === L.length - 1)) { const f = Math.min(1, s / l); o.push({ l: r.l, ref: i + '.' + k, x: L[q - 1][0] + dx * f, y: L[q - 1][1] + dy * f, a: Math.atan2(dy, dx), est: true, des: N.p[r.st.at(-1)].n }); break; } s -= l; } })); return o; }
 async function mueve() { if (document.hidden) return; let B = null; if (vivo.estado === 'si') { const Q = vista?.l ? N.rutas.filter(r => r.l === vista.l).flatMap(r => [r.st[0], r.st[r.st.length >> 1]]) : ['1', '87', '222', '51', '171']; B = await posiciones(N, M, [...new Set(Q)]); } if (B) for (const b of B) b.des = N.p[b.fin]?.n || (b.fin === '233' ? 'Aldea del Rey Niño' : ''); mapa.capas.buses = B?.length ? B : busesHorario(); act.pinta === mapa.pinta ? mapa.pinta() : m3 && (m3.sucio = true); if (act === mapa) mapa.pinta(); }
-async function refresca() { const h = ahora(); if (document.hidden) return; const ids = vista?.p ? [vista.p] : vista === 'marcha' && marcha && marcha.f === h.f ? marcha.q.tramos.map(s => s.a) : []; if (!ids.length) return; await Promise.all(ids.map(async i => { const L = await llegadas(i); if (L) { aplica(N, h.f, i, L, h.m); aprende(h.f, L); } })); if (vista) pinta(); }
+async function refresca() {
+  const h = ahora(); if (document.hidden) return;
+  const enRuta = S.t === 'ir' && vista === 'marcha' && marcha && !marcha.q.andando && marcha.f === h.f, enLista = S.t === 'ir' && !vista && !sel && !marcha && res && res.f === h.f && Math.abs(res.t - h.m) < 90;
+  if (vista?.p) { if (await directoDe([vista.p], h.f, h.m) && vista) pinta(); return; }
+  if (enLista) {
+    // la lista se rehace con los retrasos de ahora (la búsqueda ya pide el directo)
+    if (Date.now() - (refresca.lista || 0) < 40000) return; refresca.lista = Date.now();
+    const n = calcula.n, vale = () => n === calcula.n && !sel && !vista && !marcha && S.t === 'ir', q = await rutas({ desde: S.desde, hasta: S.hasta, modo: S.modo, fecha: S.fecha, hora: S.hora, colchon: S.colchon }, vale);
+    if (q && vale()) { res = q; pinta(); } return;
+  }
+  if (!enRuta) return;
+  await directoDe([...new Set([...marcha.q.tramos.map(s => s.a), ...TODOS()])], h.f, h.m);
+  recalcula(); const b = propuesta?.bus; if (b && await directoDe([b.a], h.f, h.m)) recalcula();
+  if (vista) pinta();
+}
 
 // ————— 3D —————
 async function pon3d(v) { S3(v); guarda('3d', v); if (!v) { act = mapa; m3?.activa(false); $('m3').hidden = $('m3e').hidden = $('bgi').hidden = true; $('m2').hidden = false; $('b3d').textContent = '3D'; mapa.mide(); return; } if (!m3) { const { Mapa3D } = await import('./mapa3d.js'); if (!Mapa3D.puede()) throw new Error('sin WebGL'); const c = $('carga3'); c.hidden = false; $('m3').hidden = $('m3e').hidden = false; $('m3').style.visibility = $('m3e').style.visibility = 'hidden'; const n = new Mapa3D($('m3'), $('m3e'), M, N, mapa.capas); n.pad = mapa.pad; n.alTocar = tocado; n.alSeguir = ficha; try { await n.arranca(k => { c.firstChild.style.width = 6 + 94 * k + '%'; }); } finally { c.hidden = true; $('m3').style.visibility = $('m3e').style.visibility = ''; } m3 = n; } act = m3; m3.pad = mapa.pad; $('m3').hidden = $('m3e').hidden = $('bgi').hidden = false; $('m2').hidden = true; $('b3d').textContent = '2D'; m3.mide(); m3.activa(true); m3.pinta(); if (mapa.capas.viaje) encuadra(); }

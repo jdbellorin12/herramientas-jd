@@ -75,7 +75,7 @@ export class Red {
 }
 
 // Un barrido desde una hora de salida: para cada número de autobuses, la llegada más temprana
-function barrido(N, f, t0, acc, egr, corte, tope) {
+export function barrido(N, f, t0, acc, egr, corte, tope) {
   const D = N.dia(f).v, mejor = {}, K = [{}]; for (const [s, w] of acc) { K[0][s] = { t: t0 + w, w }; mejor[s] = t0 + w; }
   const sal = []; let marca = new Set(acc.map(a => a[0])), techo = Infinity;
   for (let k = 1; k <= tope && marca.size; k++) {
@@ -118,7 +118,7 @@ export function planifica(N, o) {
   for (const p of J) { if (p.buses > 1) { p.ahorro = dir ? (o.modo === 'llegar' ? p.dep - dir.dep : dir.arr - p.arr) : null; p.soloTras = !dir; } p.lento = pieMin != null && p.arr - p.dep > pieMin; }
   return { op: J.slice(0, 7), pieMin, dir };
 }
-function viste(N, f, q, corte) {
+export function viste(N, f, q, corte) {
   const D = N.dia(f).v, T = q.bus.map(b => { const r = N.rutas[b.i], v = D[b.i][b.k]; return { l: r.l, i: b.i, k: b.k, ja: b.a, jb: b.b, a: r.st[b.a], b: r.st[b.b], h0: v[b.a] + N.ret(f, b.i, b.k, b.a), h1: v[b.b] + N.ret(f, b.i, b.k, b.b) }; });
   if (T.some(x => x.jb <= x.ja)) return null;
   let pie = (q.acc[1] + q.egr[1]) * PASO, justo = false; const tr = [];
