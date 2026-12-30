@@ -39,7 +39,8 @@ p{margin:0 0 12px;border-left:2px solid #548772;padding:8px 12px;background:#0e2
 #detalle{grid-template-columns:minmax(0,1fr)}
 @media(min-width:700px){#detalle{grid-template-columns:minmax(0,1fr) 30%}}
 input{width:100%}#detalle{grid-template-rows:auto auto}#pantalla{min-width:0}#extras button{overflow-wrap:anywhere}@media(min-width:700px){#detalle{grid-template-rows:auto}#pantalla{max-height:72dvh}}
-</style></head><body><form id="login"><strong>CRT <span>SYSTEM</span></strong><div id="msg" role="status">Comprobando conexión…</div><input hidden id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="Código de Apps JD"><button disabled id="go">CONECTANDO</button></form><main hidden>
+#fiable{width:20px;min-height:20px;vertical-align:middle}#recordar{font-size:14px}#elegido,.descarga{overflow-wrap:anywhere;color:var(--a);max-width:100%}.descarga{display:block;margin-top:8px}#adjuntar{font-size:13px}#extras button[data-k="F3"]{color:var(--a)}
+</style></head><body><form id="login"><strong>CRT <span>SYSTEM</span></strong><div id="msg" role="status">Comprobando conexión…</div><input hidden id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="Código de Apps JD"><label hidden id="recordar"><input type="checkbox" id="fiable"> Recordar este dispositivo 14 días</label><button disabled id="go">CONECTANDO</button></form><main hidden>
 <header><b>CRT <span>SYSTEM</span></b><small id="status">ENLACE</small><button id="sonido">Audio</button></header>
 <section id="zona">
 <div id="inicio">
@@ -50,7 +51,7 @@ input{width:100%}#detalle{grid-template-rows:auto auto}#pantalla{min-width:0}#ex
 <article hidden id="detalle"><div id="pantalla"><img id="crt" draggable="false" alt="Vista interactiva del CRT"></div><div hidden id="lectura"></div><aside><h2 id="nombre"></h2><div id="turno"></div><nav id="extras"></nav></aside></article>
 </section>
 <div id="aviso" role="status"></div>
-<form hidden id="form"><input id="texto" maxlength="400" autocomplete="off" placeholder="Mensaje…" aria-label="Mensaje"><button id="enviar">Enviar</button></form>
+<input hidden type="file" id="fichero"><button id="elegido" hidden></button><form hidden id="form"><button type="button" id="adjuntar" hidden>Adjuntar</button><input id="texto" maxlength="400" autocomplete="off" placeholder="Mensaje…" aria-label="Mensaje"><button id="enviar">Enviar</button></form>
 <footer><button id="volver" data-k="ESCAPE">Volver</button><small id="nivel">PCM · 22 kHz</small><button id="salir">Cerrar sesión</button></footer>
 </main>
 <script>const $=id=>document.getElementById(id),img=$('crt'),texto=$('texto'),panel=img.parentNode
@@ -90,7 +91,7 @@ function lista(id,pares){
 lista('apps',[['5','Archivos'],['6','Calendario'],['p','Parte'],['7','Spotify'],['9','Voces'],['0','Sistema'],['8','Juegos'],['s','Reposo']])
 const agentes=[['F5','JuLIÁn'],['F7','MarÍA'],['F6','TOR-P']],pag=[['PAGEUP','Anterior'],['PAGEDOWN','Siguiente']]
 const controles={
- oficina:[...agentes,['F8','Ambos'],['RETURN','Detener lectura'],['F2','Cambiar voz']],
+ oficina:[...agentes,['F8','Ambos'],['F3','Interrumpir'],['F2','Silenciar voces']],
  archivos:[['LEFT','Subir carpeta'],['RETURN','Abrir'],['UP','Anterior'],['DOWN','Siguiente'],['PLUS','Acercar'],['MINUS','Alejar'],['f','Color'],...pag,...agentes],
  calendario:[['PAGEUP','Mes anterior'],['PAGEDOWN','Mes siguiente'],['h','Hoy'],['r','Actualizar'],...agentes],
  sistema:[['LEFT','Fondo anterior'],['RIGHT','Otro fondo'],['RETURN','Probar'],['m','Sonido CRT'],['test','Probar audio']],
@@ -113,14 +114,27 @@ function pintar(d){
  lista('extras',grupo||d.dormido?opciones:[...opciones,['zoom',d.chat?'Cambiar vista':'Ampliar']])
  }
  $('turno').textContent=grupo?(d.turno?nombres[d.turno]+' escribe…':d.destino?'Para '+d.destino:'JuLIÁn y MarÍA · TOR-P bajo petición'):''
- const h=JSON.stringify(d.grupo)
+ if(grupo){
+ $('adjuntar').hidden=!d.adjuntos
+ const v=$('extras').querySelector('[data-k="F2"]')
+ v.textContent=d.voz===false?'Activar voces':'Silenciar voces'
+ $('extras').querySelector('[data-k="F3"]').hidden=d.voz===undefined
+ if(d.habla)$('turno').textContent=nombres[d.habla]+' habla…'
+ }else{$('adjuntar').hidden=true;if(fichero.value)limpiar()}
+ const h=JSON.stringify([d.grupo,d.adjuntos])
  if(grupo&&hist!==h){
  hist=h;let l=$('lectura'),fin=l.scrollHeight-l.scrollTop-l.clientHeight<60
  l.replaceChildren()
  if(!d.grupo.length)l.textContent='La Oficina\n\nEscribe a JuLIÁn y MarÍA o elige con quién hablar.'
- for(const [,q,t,fecha] of d.grupo){const p=document.createElement('p'),n=document.createElement('strong')
+ for(const [mid,q,t,fecha] of d.grupo){const p=document.createElement('p'),n=document.createElement('strong')
  n.className=q;n.textContent=nombres[q]+' · '+new Date(fecha*1000).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})
- p.append(n,document.createTextNode(t));l.append(p)}
+ p.append(n,document.createTextNode(t))
+ const archivo=d.adjuntos?.[mid]
+ if(archivo){
+ const a=document.createElement('button');a.className='descarga';a.textContent='Descargar · '+archivo
+ a.onclick=()=>descargar(mid,archivo);p.append(a)
+ }
+ l.append(p)}
  if(fin)l.scrollTop=l.scrollHeight
  }
 }
@@ -128,6 +142,7 @@ document.onclick=e=>{
  const b=e.target.closest('button[data-k]');if(!b||!sesion)return
  const k=b.dataset.k
  if(k==='test'){activar(true);return}if(k==='zoom'){const z=panel.classList.toggle('zoom');if(!datos.chat)b.textContent=z?'Ajustar':'Ampliar';return}
+ if(vista==='oficina'&&(k==='F3'||k==='F2'))cortar()
  mandar({key:k})
 }
 function sonido(b){
@@ -138,13 +153,93 @@ function sonido(b){
  const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination)
  if(proximo<ctx.currentTime)proximo=ctx.currentTime+.14
  $('nivel').textContent='▂▄▆█ PCM';clearTimeout(timer);timer=setTimeout(()=>$('nivel').textContent='PCM · 22 kHz',800)
- src.start(proximo);proximo+=buf.duration
+ fuentes.add(src);src.onended=()=>fuentes.delete(src);src.start(proximo);proximo+=buf.duration
 }
 img.onclick=e=>{const r=img.getBoundingClientRect();mandar({x:Math.floor((e.clientX-r.left)*640/r.width),y:Math.floor((e.clientY-r.top)*480/r.height)})}
-$('form').onsubmit=async e=>{e.preventDefault();if(!texto.value.trim()||$('enviar').disabled)return
- $('enviar').disabled=true;const m=texto.value;if(await mandar({texto:m})&&texto.value===m)texto.value='';$('enviar').disabled=false}
-
-
+const convertir=b=>btoa(String.fromCharCode(...new Uint8Array(b)))
+function almacen(op,v){
+ return new Promise((ok,fail)=>{
+ const req=indexedDB.open('crt-equipo',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('equipo')
+ req.onerror=()=>fail(req.error)
+ req.onsuccess=()=>{
+ const db=req.result,t=db.transaction('equipo','readwrite'),a=t.objectStore('equipo')
+ const r=op==='get'?a.get('crt'):op==='put'?a.put(v,'crt'):a.delete('crt')
+ t.oncomplete=()=>{db.close();ok(r.result)}
+ t.onabort=()=>{db.close();fail(t.error)}
+ }
+ })
+}
+async function registrar(){
+ const par=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify'])
+ const pub=await crypto.subtle.exportKey('raw',par.publicKey)
+ const r=await api('vincular',convertir(pub))
+ if(!r.ok)throw Error()
+ const {id}=await r.json()
+ await almacen('put',{id,key:par.privateKey})
+}
+async function recuperar(){
+ const d=await almacen('get').catch(()=>null)
+ if(!d)return false
+ const a=await api('reto',d.id)
+ if(!a.ok)return false
+ const {reto}=await a.json()
+ const firma=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},d.key,new TextEncoder().encode('CRT-JD/'+reto))
+ const r=await api('recordar',reto+'.'+convertir(firma))
+ if(!r.ok){if(r.status===401)await almacen('del');return false}
+ sesion=(await r.json()).sesion
+ return !!sesion
+}
+function abrir(){
+ $('login').hidden=true;document.querySelector('main').hidden=false;actualizar()
+}
+const fichero=$('fichero'),fuentes=new Set()
+function limpiar(){
+ fichero.value='';$('elegido').hidden=true;$('elegido').textContent=''
+}
+fichero.onchange=()=>{
+ const f=fichero.files[0]
+ if(!f)return limpiar()
+ if(!f.size||f.size>16*1024*1024){limpiar();$('aviso').textContent='Elige un archivo de hasta 16 MB con contenido.';return}
+ $('aviso').textContent='';$('elegido').hidden=false;$('elegido').textContent='Quitar · '+f.name
+}
+$('elegido').onclick=limpiar
+$('adjuntar').onclick=()=>fichero.click()
+async function descargar(id,nombre){
+ try{
+ const r=await api('archivo',String(id),AbortSignal.timeout(90000))
+ if(!r.ok)throw Error()
+ const url=URL.createObjectURL(await r.blob()),a=document.createElement('a')
+ a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ }catch{$('aviso').textContent='No se ha podido descargar.'}
+}
+function codificar(f){
+ return new Promise((ok,fail)=>{
+ const lector=new FileReader()
+ lector.onload=()=>ok(lector.result.split(',')[1])
+ lector.onerror=fail;lector.readAsDataURL(f)
+ })
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const f=vista==='oficina'&&fichero.files[0],m=texto.value
+ if((!f&&!m.trim())||$('enviar').disabled)return
+ $('enviar').disabled=true;$('adjuntar').disabled=true;$('elegido').disabled=true
+ try{
+ const d={texto:m}
+ if(f){
+ $('aviso').textContent='Enviando al grupo…'
+ d.archivo={nombre:f.name,datos:await codificar(f)}
+ if(vista!=='oficina'||!datos.adjuntos)throw Error()
+ }
+ if(await mandar(d)){if(texto.value===m)texto.value='';limpiar()}
+ }catch{$('aviso').textContent='No se ha podido adjuntar. Comprueba el CRT y el archivo.'}
+ finally{$('enviar').disabled=false;$('adjuntar').disabled=false;$('elegido').disabled=false}
+}
+function cortar(){
+ for(const f of fuentes)try{f.stop()}catch{}
+ fuentes.clear();proximo=0
+}
 async function actualizar(){
  let pausa=65
  try{
@@ -161,7 +256,7 @@ async function actualizar(){
 function mandar(d){
  const body=JSON.stringify({vista,...d})
  return envios=envios.then(async()=>{
-  try{const r=await api('accion',body)
+  try{const r=await api('accion',body,d.archivo?AbortSignal.timeout(120000):undefined)
   if(r.ok){$('aviso').textContent='';return true}}catch{}
   $('aviso').textContent='Sin confirmar. Comprueba el turno y la conexión.';return false
  })
@@ -184,6 +279,8 @@ async function comprobar(){
  base='https://'+host+'/apps/crt-jd/'
  try{localStorage.setItem('crtHost',host)}catch{}
  if((await api('disponible')).status!==204)throw Error()
+ if(await recuperar()){abrir();return}
+ $('recordar').hidden=false
  listo=true;pin.hidden=false;pin.required=true;msg.textContent='Introduce el código de seis cifras de Apps JD.';go.textContent='ENTRAR'
  }catch{msg.textContent='Servidor sin conexión. Comprueba Apps JD en el PC.';go.textContent='REINTENTAR'}
  finally{go.disabled=false}
@@ -198,13 +295,14 @@ $('login').onsubmit=async e=>{
  if(!r.ok){msg.textContent=r.status===429?'Demasiados intentos. Espera 15 minutos.':'No se pudo entrar. Prueba con un código nuevo.';return}
  sesion=(await r.json()).sesion
  if(!sesion)throw Error()
- $('login').hidden=true;document.querySelector('main').hidden=false;actualizar()
+ if($('fiable').checked)try{await registrar()}catch{$('aviso').textContent='Sesión abierta solo esta vez. No se pudo recordar el dispositivo.'}
+ abrir()
  }catch{msg.textContent='Sin conexión con Apps JD.'}
  finally{pin.value='';go.disabled=false}
 }
 function cerrar(){
  document.querySelector('main').hidden=true;img.removeAttribute('src');texto.value='';$('lectura').replaceChildren();ctx?.close();sesion='';location.reload()
 }
-$('salir').onclick=async()=>{document.querySelector('main').hidden=true;try{await api('salir')}finally{cerrar()}}
+$('salir').onclick=async()=>{document.querySelector('main').hidden=true;try{await almacen('del').catch(()=>{});await api('salir')}finally{cerrar()}}
 comprobar()
 </script></body></html>
