@@ -1,5 +1,5 @@
 {
- "revisado": "2026-12-30T06:53",
+ "revisado": "2026-12-30T07:14",
  "avisos": [
   {"id": "huelga-2027-01-15", "tipo": "huelga", "titulo": "Huelga de autobuses convocada desde el 15 de enero", "texto": "Varios sindicatos han convocado una huelga estatal indefinida de conductores de autobús y camión. No hemos encontrado si afectará al autobús urbano de Ávila ni con qué servicios mínimos.", "desde": "2027-01-15", "hasta": null, "lineas": [], "sinServicio": [], "suspendidas": [], "fuente": "Hosteltur", "url": "https://www.hosteltur.com/180658_los-sindicatos-de-transporte-convocan-una-huelga-estatal-de-autobuses-a-partir-del-15-de-enero.html"},
   {"id": "buho-2026-12-17", "tipo": "info", "titulo": "Autobús búho, previsto para enero", "texto": "El Ayuntamiento prevé empezar en enero de 2027 un autobús nocturno los viernes y sábados. Todavía no funciona y no hemos encontrado la fecha exacta, los horarios ni las paradas. También prepara una línea al polígono de Vicolozano, aún sin fecha.", "desde": "2026-12-17", "hasta": null, "lineas": [], "sinServicio": [], "suspendidas": [], "fuente": "Avilared", "url": "https://avilared.com/art/96409/autobus-buho-avila-linea-vicolozano"},
