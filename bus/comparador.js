@@ -9,6 +9,21 @@ const pref=()=>{const p=read(KEY,{});return {fare:Object.hasOwn(FARES,p.fare)?p.
 function cleanHandoffPoint(p){if(!valid(p)||Math.abs(p.lat)>90||Math.abs(p.lon)>180||typeof p.name!=='string'||!p.name.trim()||p.name.length>120||/[\u0000-\u001f]/.test(p.name))return null;return {lat:+p.lat.toFixed(7),lon:+p.lon.toFixed(7),name:p.name.trim()};}
 export function sendHandoff(spec,go=url=>location.assign(url)){const a=cleanHandoffPoint(spec?.a),b=cleanHandoffPoint(spec?.b);if(!a||!b)return false;const t=Date.now(),when=Number.isFinite(spec.when)&&spec.when>=t-600000&&spec.when<=t+10*86400000?spec.when:undefined;try{localStorage.setItem(HANDOFF,JSON.stringify({v:1,to:'voyager',a,b,t,...(when?{when}:{})}));go(BASE+'#handoff');return true;}catch{return false;}}
 export function consumeHandoff(){const u=new URL(location.href);if(u.hash!=='#handoff'&&u.searchParams.get('handoff')!=='1')return null;try{if(u.hash==='#handoff')u.hash='';u.searchParams.delete('handoff');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch{}let h;try{h=JSON.parse(localStorage.getItem(HANDOFF)||'null');if(h?.to==='bus')localStorage.removeItem(HANDOFF);}catch{return null;}if(!h||h.v!==1||h.to!=='bus'||!Number.isFinite(h.t)||h.t>Date.now()+60000||Date.now()-h.t>600000)return null;const a=cleanHandoffPoint(h.a),b=cleanHandoffPoint(h.b);if(!a||!b)return null;const when=Number.isFinite(h.when)&&h.when<=Date.now()+10*86400000?h.when:undefined;return {a,b,when};}
+export function carStartMode(){const x=read('tb:car-start',{});return x.here===true&&Date.now()-x.t>=0&&Date.now()-x.t<15*60000?'here':'auto';}
+export function setCarStartMode(v){try{localStorage.setItem('tb:car-start',JSON.stringify({here:v==='here',t:Date.now()}));}catch{}}
+export function parkedFingerprint(db){const p=db?.car?.parked;return valid(p)?[p.lat.toFixed(5),p.lon.toFixed(5),p.t,p.at,p.q,p.acc].join(','):'';}
+export function liveCarOrigin(spec){return !!spec.currentOrigin&&Number.isFinite(spec.when)&&Math.abs(spec.when-Date.now())<=30*60000;}
+export function carOrigin(spec,db,mode=carStartMode()){
+ const base={point:spec.a,walk:0,meters:0,kind:'origin'};
+ if(!liveCarOrigin(spec))return base;
+ if(mode==='here'||spec.driving)return {...base,kind:'here'};
+ const p=db?.car?.parked;
+ if(!valid(p)||Math.abs(p.lat)>90||Math.abs(p.lon)>180||!Number.isFinite(p.t)||p.t>Date.now()+60000)return {...base,kind:'unknown',walk:3,meters:null,approx:true};
+ if(d(p,spec.a)<=35)return {...base,kind:'parked-near'};
+ const point={lat:p.lat,lon:p.lon},w=spec.walkFrom?.(point);
+ if(!Number.isFinite(w?.meters)||!Number.isFinite(w?.minutes))return {...base,point,kind:'unreachable',walk:null,meters:null};
+ return {point,walk:w.minutes,meters:w.meters,kind:'parked',approx:!!p.q||p.acc>35};
+}
 function savePref(p){try{localStorage.setItem(KEY,JSON.stringify(p));}catch{}}
 export function fuelProfile(db=read('voyager.v1',{})){
   // Igual que Voyager, solo la parte variable del gasóleo observado; evita cargar seguros/ITV como ahorro marginal.
@@ -45,15 +60,16 @@ async function engines(){
    if(!Number.isFinite(+v))throw Error('Versión Voyager desconocida.');
    const f=document.createElement('iframe');f.hidden=true;f.title='Motor de comparación de Voyager';f.setAttribute('aria-hidden','true');
    // Solo motores, no index.html, gestor de datos, GPS, auth, diario ni viajes.
-   f.srcdoc='<!doctype html><meta charset="utf-8"><div id="dash" hidden></div><div class="tabs"></div>';const loaded=new Promise((res,rej)=>{f.onload=res;f.onerror=rej;});document.body.append(f);await loaded;
+   f.srcdoc='<!doctype html><meta charset="utf-8"><base href="'+BASE+'"><div id="dash" hidden></div><div class="tabs"></div>';const loaded=new Promise((res,rej)=>{f.onload=res;f.onerror=rej;});document.body.append(f);await loaded;
    const w=f.contentWindow, get=()=>({parkingEdits:read('voyager.v1',{}).parkingEdits||{},car:{}});
    w.VoyagerDB={db:get};w.VoyagerApp={gps:()=>null};
    const file=n=>BASE+n+'?v='+encodeURIComponent(v);
    for(const n of ['zbe-datos.js','restricciones-datos.js','zbe.js','aparcar-datos.js','aparcar.js','parking-editor.js'])await script(w,file(n));
    // Incidencias de ocupación/cierre del dispositivo: módulo opcional de versiones nuevas, no escribe al consultar.
    try{await script(w,file('parking-incidencias.js'));}catch{}
+   try{await script(w,file('vueltas.js'));}catch{}
    if(!w.VoyagerZBE?.forRoute||!w.VoyagerZBE?.at||!w.VOY_RESTRICCIONES||!w.VoyagerAparcar?.opciones||!w.VoyagerParkingEditor?.parkingRows)throw Error('Motor incompleto de Voyager.');
-   return {z:w.VoyagerZBE,parking:w.VoyagerAparcar,dt:w.VOY_APARCAR,rev:w.VoyagerZBE.rev(),parkingRev:w.VOY_APARCAR?.v||''};
+   return {z:w.VoyagerZBE,parking:w.VoyagerAparcar,streets:w.VoyagerVueltas,editor:w.VoyagerParkingEditor,dt:w.VOY_APARCAR,rev:w.VoyagerZBE.rev(),parkingRev:w.VOY_APARCAR?.v||''};
  })().catch(e=>{engineP=null;throw e;});
  return engineP;
 }
@@ -82,34 +98,69 @@ async function drive(engine,a,b,t,fetcher=request){
     if(!skip.length||skip.length>30)return null;
   }return null;
 }
-function opts(engine,b,t,stay){try{return engine.parking.opciones(b.lat,b.lon,t,stay,1500).filter(o=>!o.zbe&&valid(o));}catch{return [];}}
+function opts(engine,b,t,stay){try{return engine.parking.opciones(b.lat,b.lon,t,stay,1500).filter(o=>!o.zbe&&valid(o)&&!['private','no','customers','permit'].includes(o.p?.access)&&!o.p?.restricted);}catch{return [];}}
 function same(a,b){return a.tipo===b.tipo&&a.n===b.n&&d(a,b)<35;}
-function search(o){return o.tipo==='zona'?[5,15]:o.p?.availability==='hard'?[5,15]:o.p?.availability==='easy'?[2,5]:[3,10];}
+function search(o){return o.tipo==='zona'?[0,15]:o.p?.availability==='hard'?[0,15]:o.p?.availability==='easy'?[0,5]:[0,10];}
+// A distant catalogue parking is not the only option: use Voyager's own
+// mapped street-search material, not an imaginary guaranteed space at the door.
+async function nearbyStreets(engine,spec,t,stay){
+ const V=engine.streets||window.VoyagerVueltas, A=engine.parking, E=engine.editor||window.VoyagerParkingEditor;
+ if(!V?.calles||!V?._t?.valora||!A.avisos||!A.zonaEn)return [];
+ try{
+   const T=V._t.valora((await V.calles(spec.b.lat,spec.b.lon)).filter(x=>valid(x)&&d(x,spec.b)<=350&&x.w>=5),spec.b,t,false);
+   const L=T.filter(x=>x.v>0&&!x.otro&&!x.nunca&&x.n&&!A.zonaEn(x.lat,x.lon)&&!x.fee)
+      .filter(x=>!E?.bloqueadoEn({...x,name:x.n},t,stay)&&!A.avisos(x.lat,x.lon,t,stay).length)
+      .map(x=>({...x,tipo:'calle-estimada',d:d(x,spec.b),wlk:spec.walk?.(x)}))
+      .filter(x=>Number.isFinite(x.wlk?.meters)&&Number.isFinite(x.wlk?.minutes)&&x.wlk.minutes<=6)
+      .sort((a,b)=>a.wlk.minutes-b.wlk.minutes||a.d-b.d||b.v-a.v);
+   const out=[]; for(const x of L){if(out.every(y=>d(x,y)>50&&x.n!==y.n))out.push(x);if(out.length===3)break;}return out;
+ }catch{return [];}
+}
 export async function estimateCar(spec,p=pref(),dependencies={}){
  if(!valid(spec.a)||!valid(spec.b))return {error:'Origen o destino no disponible.'};
  const engine=dependencies.engine||await engines();
- const get=dependencies.route||((a,b,t)=>drive(engine,a,b,t)), t=spec.when;
+ const db=dependencies.db||read('voyager.v1',{}), origin=carOrigin(spec,db,p.carStart||carStartMode());
+ if(origin.kind==='unreachable')return {error:'Ubicación del coche guardada, pero no hay camino a pie calculable hasta él. Confirma dónde está en Voyager.'};
+ const get=dependencies.route||((a,b,t)=>drive(engine,a,b,t)), t=spec.when+(origin.walk||0)*60000;
  if(!engine?.z||!engine?.parking)return {error:'No se pudo confirmar el motor de restricciones y aparcamiento.'};
- // No se calcula un coche ficticio a la puerta: se prueba cada aparcamiento real catalogado, incluida la ORA.
  const candidates=opts(engine,spec.b,t,p.stay), future=opts(engine,spec.b,t+20*60000,p.stay);
  const C=[...candidates,...future.filter(o=>!candidates.some(x=>same(x,o)))].sort((a,b)=>a.d-b.d).slice(0,5);
- if(!C.length)return {error:'No hay una opción de aparcamiento comprobable en el inventario cercano. No estimo el coche como si aparcaras gratis en la puerta.'};
- const L=[];
- for(const a of C){
-   if(!valid(a))continue;
-   const r=await get(spec.a,a,t);if(!r)continue;
-   const h=checked(engine,r,t);if(!h||h.some(x=>x.bites))continue;
-   const floor=Math.max(1,Math.ceil(r.dur*1.15/60)), arrival=t+floor*60000, range=search(a);
-   // Comprueba precio y horario al ETA y 15 min después; así no escondemos una posible expiración entre trayecto y búsqueda.
-   const o1=opts(engine,spec.b,arrival,p.stay).find(x=>same(x,a)), o2=opts(engine,spec.b,arrival+range[1]*60000,p.stay).find(x=>same(x,a));
-   if(!o1||!o2)continue;
-   try{if(engine.z.at(a.lat,a.lon,arrival).some(h=>h.bites)||engine.z.at(a.lat,a.lon,arrival+range[1]*60000).some(h=>h.bites))continue;}catch{continue;}
-   const w=spec.walk?.(a);if(!Number.isFinite(w?.meters)||!Number.isFinite(w?.minutes))continue;
-   const parking=Number.isFinite(o1.eur)&&Number.isFinite(o2.eur)?Math.max(o1.eur,o2.eur):null;
-   const fuel=fuelProfile(dependencies.db), fuelCost=r.total/1000*fuel.rate;
-   L.push({name:a.tipo==='zona'?a.n+' · '+(a.calle||'calle'):a.n,drive:floor,search:range,walk:w.minutes,meters:w.meters,km:r.total,fuel:fuelCost,fuelSource:fuel.source,allCost:Number.isFinite(fuel.allRate)&&parking!=null?r.total/1000*fuel.allRate+parking:null,parking,cost:parking==null?null:parking+fuelCost,low:floor+range[0]+w.minutes,high:floor+range[1]+w.minutes,rev:engine.rev,parkingRev:engine.parkingRev});
+ const L=[], E=engine.editor||window.VoyagerParkingEditor, A=engine.parking;
+ async function evaluate(a){
+   if(!valid(a))return;
+   const street=a.tipo==='calle-estimada',w=a.wlk||spec.walk?.(a);
+   if(!Number.isFinite(w?.meters)||!Number.isFinite(w?.minutes))return;
+   const r=await get(origin.point,a,t);if(!r)return;
+   const h=checked(engine,r,t);if(!h||h.some(x=>x.bites))return;
+   // The routing API can snap to a road quite far away from its requested point.
+   const end=r.pts?.at(-1);if(end&&d({lat:end[0],lon:end[1]},a)>65)return;
+   const floor=Math.max(1,Math.ceil(r.dur*1.15/60)), arrival=t+floor*60000, range=street?[0,8]:search(a), latest=arrival+range[1]*60000;
+   let parking=null;
+   try{
+     if(engine.z.at(a.lat,a.lon,arrival).some(h=>h.bites)||engine.z.at(a.lat,a.lon,latest).some(h=>h.bites))return;
+     if(E?.bloqueadoEn({...a,name:a.n},arrival,p.stay)||E?.bloqueadoEn({...a,name:a.n},latest,p.stay))return;
+     if(street){
+       if(A.avisos(a.lat,a.lon,arrival,p.stay).length||A.avisos(a.lat,a.lon,latest,p.stay).length||A.zonaEn(a.lat,a.lon))return;
+       // Only an explicitly free street is free; unmapped tariff stays unknown.
+       if(a.fee===false)parking=0;
+     }else{
+       const o1=opts(engine,spec.b,arrival,p.stay).find(x=>same(x,a)), o2=opts(engine,spec.b,latest,p.stay).find(x=>same(x,a));
+       if(!o1||!o2)return;
+       parking=Number.isFinite(o1.eur)&&Number.isFinite(o2.eur)?Math.max(o1.eur,o2.eur):null;
+     }
+   }catch{return;}
+   const fuel=fuelProfile(db), fuelCost=r.total/1000*fuel.rate;
+   L.push({name:street?'Buscar en '+a.n+' (estimado)':a.tipo==='zona'?a.n+' · '+(a.calle||'calle'):a.n,street,remote:w.minutes>8,originKind:origin.kind,originApprox:origin.approx,preWalk:origin.walk,preMeters:origin.meters,drive:floor,search:range,walk:w.minutes,meters:w.meters,km:r.total,fuel:fuelCost,fuelSource:fuel.source,allCost:Number.isFinite(fuel.allRate)&&parking!=null?r.total/1000*fuel.allRate+parking:null,parking,cost:parking==null?null:parking+fuelCost,low:floor+range[0]+w.minutes+origin.walk,high:floor+range[1]+w.minutes+origin.walk,rev:engine.rev,parkingRev:engine.parkingRev});
  }
- if(!L.length)return {error:'No he encontrado un itinerario en coche con trayecto, acceso, horario y camino a pie comprobables. Usa el bus o la opción a pie.'};
+ // Evaluate close catalogue candidates (including the hospital interior) first.
+ for(const a of C) {try{await evaluate(a);}catch{}}
+ // With only distant parking (or none), check nearby streets in the same barrio.
+ // The existing street model knows possible search streets, NOT free spaces.
+ if(!L.some(x=>x.walk<=6)){
+   const streets=await nearbyStreets(engine,spec,t,p.stay);
+   for(const a of streets){try{await evaluate(a);}catch{}}
+ }
+ if(!L.length)return {error:'Sin itinerario en coche con acceso y aparcamiento comprobables. Abre Voyager para explorar alternativas.'};
  L.sort((a,b)=>(a.low+a.high)-(b.low+b.high)||(a.cost??1e9)-(b.cost??1e9));return L[0];
 }
 function recommendation(bus,car,pie,spec){
@@ -129,7 +180,7 @@ const modeIcons={
 function miniRow(mode,label,available=true){const colors={bus:['#174b76','#e4f2ff'],car:['#5c4167','#f4eafa'],walk:['#22583c','#e6f5e8']}[mode];const style='display:flex;gap:6px;align-items:center;margin:3px 0;padding:4px 7px;border-radius:6px;color:'+colors[0]+';background:'+colors[1]+';font-weight:650;text-align:left;width:100%;font-size:13px;border:0;';const action={bus:'bus',car:'handoff',walk:'walk'}[mode],name={bus:'Ver opciones de autobús',car:'Abrir ruta en coche en Voyager',walk:'Abrir ruta andando en Apple Maps'}[mode];return '<button type="button" data-cmp="'+action+'" aria-label="'+name+'" title="'+name+'" style="'+style+'min-height:32px;"'+(available?'':' disabled')+'>'+modeIcons[mode]+'<span style="flex:1">'+esc(label)+'</span><span aria-hidden="true">'+(mode==='bus'?'›':'↗')+'</span></button>';}
 function miniRecommendation(bus,car,pie,spec){if(pie&&(!bus||bus.late||pie.minutes<=bus.time)&&(!car||car.error||pie.minutes<=car.high+5))return 'A pie: '+min(pie.minutes)+' · 0 €. Evitas sacar el coche.';if(!bus||bus.late)return '';if(!car||car.error)return 'El bus evita sacar el coche.';const d=car.cost==null?null:car.cost-bus.cost;if(d!=null&&d>.05)return 'Bus: ahorras ~'+money(d)+'.';return 'Con el bus evitas buscar plaza.';}
 let pending='', timer=null, desired=null;const results=new Map();
-function key(spec,p){return spec?[spec.a?.lat.toFixed(5),spec.a?.lon.toFixed(5),spec.b?.lat.toFixed(5),spec.b?.lon.toFixed(5),Math.floor(spec.when/600000),p.stay].join('|'):'';}
+function key(spec,p){return spec?[spec.a?.lat.toFixed(5),spec.a?.lon.toFixed(5),spec.b?.lat.toFixed(5),spec.b?.lon.toFixed(5),Math.floor(spec.when/600000),p.stay,liveCarOrigin(spec)?[carStartMode(),parkedFingerprint(read('voyager.v1',{})),!!spec.driving].join(':'):'planned'].join('|'):'';}
 function cached(k){const x=results.get(k);return x && Date.now()-x.t<(x.car.error?90000:300000)?x.car:null;}
 function enqueue(spec,p,repaint,force=false){
  const k=key(spec,p);if(!k||!repaint)return;if(force)results.delete(k);if(cached(k)||pending===k)return;
@@ -148,13 +199,14 @@ export function render(spec,repaint){
  const p=pref(),k=key(spec,p),bus=busFacts(spec,p),Car=cached(k);if(!Car)enqueue(spec,p,repaint);const load=!Car;
  const opts=Object.entries({ordinary:'Billete ordinario (1,30 €)',bono:'Bono ordinario (0,70 €)',joven:'Bono joven (0,30 €)',monthly:'Abono mensual ya pagado (0 € marginal)'}).map(([v,n])=>'<option value="'+v+'"'+(p.fare===v?' selected':'')+'>'+n+'</option>').join('');
  const B=bus?'<div style="padding:10px 0"><b>Bus · '+min(bus.time)+' · '+money(bus.cost)+'</b><p class="s">'+km(bus.walk)+' a pie'+(bus.wait>=1?' · espera '+min(bus.wait):'')+(bus.worst!=null?' · mal día '+min(bus.worst):'')+'</p></div>':'<p class="s">Sin ruta de bus para esta hora.</p>';
+ const initial=Car?.originKind==='parked'?'Hasta el coche '+min(Car.preWalk)+' ('+km(Car.preMeters)+')'+(Car.originApprox?' aprox.':'')+' · ':Car?.originKind==='unknown'?'Hasta el coche 3 min (estimado; ubicación no disponible) · ':'';
  const W=spec.pie?'<div style="padding:8px 0"><b>A pie · '+min(spec.pie.minutes)+' · 0 €</b><p class="s">'+km(spec.pie.meters)+'</p></div>':'';
- let C=Car?(Car.error?'<div class="cons n"><b>Coche sin estimación validada</b>'+esc(Car.error)+'</div>':'<div style="padding:10px 0"><b>Coche · '+min(Car.low)+'–'+min(Car.high)+' · '+(Car.cost==null?money(Car.fuel)+' de gasóleo + parking sin confirmar':money(Car.cost))+'</b><p class="s">'+esc(Car.name)+' · '+km(Car.km)+' de conducción</p><p class="s">Conducir '+min(Car.drive)+' · buscar plaza '+min(Car.search[0])+'–'+min(Car.search[1])+' · caminar '+min(Car.walk)+' ('+km(Car.meters)+')</p><p class="s">Gasóleo '+money(Car.fuel)+' ('+esc(Car.fuelSource)+'); aparcamiento '+money(Car.parking)+' para '+p.stay+' min. Disponibilidad no comprobada; sin tráfico vivo. Supone coche disponible en el origen. '+(Car.allCost!=null?'Coste total imputado por Voyager (también incluye costes fijos): '+money(Car.allCost)+'. ':'')+'Cobertura de restricciones parcial: '+esc(Car.rev||'fecha no disponible')+'; catálogo parking '+esc(Car.parkingRev||'fecha no disponible')+'.</p></div>'):'';
- return '<section class="cons n" style="margin-top:10px;padding:10px 12px">'+miniRow('bus',bus?'Bus · '+min(bus.time)+' · '+money(bus.cost):'Bus · sin opción a esta hora',!!bus)+miniRow('car',Car?(Car.error?'Coche · sin estimación validada':'Coche · '+min(Car.low)+'–'+min(Car.high)+' · '+(Car.cost==null?money(Car.fuel)+' + parking sin confirmar':money(Car.cost))):'Coche · calculando…')+miniRow('walk',spec.pie?'Andando · '+min(spec.pie.minutes)+' · 0 €':'Andando · sin estimación · 0 €')+''+(spec.walkAlert||'')+'<details style="margin-top:7px"><summary>Desglose</summary>'+'<label class="s" style="display:block;margin:8px 0">Tarifa de bus<select class="campo" data-cmp-pref="fare" style="width:100%">'+opts+'</select></label><label class="s" style="display:block;margin:8px 0">Tiempo que estarás aparcado<select class="campo" data-cmp-pref="stay" style="width:100%">'+[30,60,120,240].map(v=>'<option value="'+v+'"'+(v===p.stay?' selected':'')+'>'+v+' min</option>').join('')+'</select></label>'+
- '<button class="bt k" data-cmp="calc"'+(load?' disabled':'')+'>'+ (load?'Consultando Voyager…':'Recalcular coche')+'</button>'+C+
+ let C=Car?(Car.error?'<div class="cons n"><b>Coche sin estimación validada</b>'+esc(Car.error)+'</div>':'<div style="padding:10px 0"><b>Coche · '+min(Car.low)+'–'+min(Car.high)+(Car.originKind==='unknown'?' aprox.':'')+(Car.remote?' vía parking lejano':Car.street&&Car.originKind!=='unknown'?' aprox.':'')+' · '+(Car.cost==null?money(Car.fuel)+' de gasóleo + parking sin confirmar':money(Car.cost))+'</b><p class="s">'+esc(Car.name)+(Car.remote?' (aparcamiento alejado)':'')+' · '+km(Car.km)+' de conducción</p><p class="s">'+initial+'Conducir '+min(Car.drive)+' · buscar plaza '+min(Car.search[0])+'–'+min(Car.search[1])+' · caminar '+min(Car.walk)+' ('+km(Car.meters)+')</p><p class="s">Gasóleo '+money(Car.fuel)+' ('+esc(Car.fuelSource)+'); aparcamiento '+money(Car.parking)+' para '+p.stay+' min. Disponibilidad no comprobada; sin tráfico vivo. '+(Car.street?'Estimación de búsqueda en calles del circuito de Voyager, no una plaza confirmada. La señal manda. ':'')+' Para una ruta planificada se supone el coche en el origen; en viajes inmediatos se usa el último aparcamiento guardado o, si no está disponible, se suman 3 min estimados. '+(Car.allCost!=null?'Coste total imputado por Voyager (también incluye costes fijos): '+money(Car.allCost)+'. ':'')+'Cobertura de restricciones parcial: '+esc(Car.rev||'fecha no disponible')+'; catálogo parking '+esc(Car.parkingRev||'fecha no disponible')+'.</p></div>'):'';
+ return '<section class="cons n" style="margin-top:10px;padding:10px 12px">'+miniRow('bus',bus?'Bus · '+min(bus.time)+' · '+money(bus.cost):'Bus · sin opción a esta hora',!!bus)+miniRow('car',Car?(Car.error?'Coche · sin estimación validada':'Coche · '+min(Car.low)+'–'+min(Car.high)+(Car.originKind==='unknown'?' aprox.':'')+(Car.remote?' vía parking lejano':Car.street&&Car.originKind!=='unknown'?' aprox.':'')+' · '+(Car.cost==null?money(Car.fuel)+' + parking sin confirmar':money(Car.cost))):'Coche · calculando…')+miniRow('walk',spec.pie?'Andando · '+min(spec.pie.minutes)+' · 0 €':'Andando · sin estimación · 0 €')+''+(spec.walkAlert||'')+'<details style="margin-top:7px"><summary>Desglose</summary>'+'<label class="s" style="display:block;margin:8px 0">Tarifa de bus<select class="campo" data-cmp-pref="fare" style="width:100%">'+opts+'</select></label><label class="s" style="display:block;margin:8px 0">Tiempo que estarás aparcado<select class="campo" data-cmp-pref="stay" style="width:100%">'+[30,60,120,240].map(v=>'<option value="'+v+'"'+(v===p.stay?' selected':'')+'>'+v+' min</option>').join('')+'</select></label>'+
+ (liveCarOrigin(spec)?'<label class="s" style="display:block;margin:8px 0">Salida en coche<select class="campo" data-cmp-pref="carStart" style="width:100%"><option value="auto"'+(carStartMode()==='auto'?' selected':'')+'>Último aparcamiento de Voyager</option><option value="here"'+(carStartMode()==='here'?' selected':'')+'>Tengo el coche aquí (15 min)</option></select></label>':'')+'<button class="bt k" data-cmp="calc"'+(load?' disabled':'')+'>'+ (load?'Consultando Voyager…':'Recalcular coche')+'</button>'+C+
  '<p class="s">Comparación de ida. Para el coche se consultan únicamente las coordenadas del trayecto al servicio público de rutas; no se comparten tus destinos guardados. Las tarifas se pueden cambiar. <a href="https://avila.avanzagrupo.com/tarifas" target="_blank" rel="noopener">Tarifas publicadas por Avanza</a>.</p></details></section>';
 }
 export function walkingURL(spec){if(!valid(spec?.a)||!valid(spec?.b)||Math.abs(spec.a.lat)>90||Math.abs(spec.a.lon)>180||Math.abs(spec.b.lat)>90||Math.abs(spec.b.lon)>180)return null;return 'https://maps.apple.com/?saddr='+spec.a.lat.toFixed(7)+','+spec.a.lon.toFixed(7)+'&daddr='+spec.b.lat.toFixed(7)+','+spec.b.lon.toFixed(7)+'&dirflg=w';}
 export function click(ev,spec,repaint,selectBus){const bus=ev.target.closest?.('[data-cmp="bus"]');if(bus){if(spec?.bus)selectBus?.(spec.bus);return true;}const walk=ev.target.closest?.('[data-cmp="walk"]');if(walk){const url=walkingURL(spec);if(url)location.assign(url);return true;}const out=ev.target.closest?.('[data-cmp="handoff"]');if(out){if(!sendHandoff(spec))out.textContent='No se pudo transferir. Abre Voyager manualmente.';return true;}const b=ev.target.closest?.('[data-cmp="calc"]');if(!b)return false;if(spec){enqueue(spec,pref(),repaint,true);repaint();}return true;}
-export function change(ev,repaint){const f=ev.target.dataset?.cmpPref;if(!f)return false;const p=pref(),v=ev.target.value;if(f==='fare'&&Object.hasOwn(FARES,v))p.fare=v;else if(f==='stay'&&[30,60,120,240].includes(+v))p.stay=+v;savePref(p);repaint();return true;}
+export function change(ev,repaint){const f=ev.target.dataset?.cmpPref;if(!f)return false;const p=pref(),v=ev.target.value;if(f==='carStart'){setCarStartMode(v);repaint();return true;}if(f==='fare'&&Object.hasOwn(FARES,v))p.fare=v;else if(f==='stay'&&[30,60,120,240].includes(+v))p.stay=+v;savePref(p);repaint();return true;}
 export const _test={parseRoute,drive,engines,opts,search,recommendation,key};

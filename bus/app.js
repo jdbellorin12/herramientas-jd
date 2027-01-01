@@ -316,8 +316,8 @@ function specCompara(q=res?.op?.[0]) {
   const h=ahora(), time=(f,m)=>new Date(f+'T00:00:00').getTime()+m*60000, requested=S.modo==='ahora'?h.f:(S.fecha||h.f);
   const a={...aLL(res.desde.x,res.desde.y),name:res.desde.n||'Origen'}, b={...aLL(res.hasta.x,res.hasta.y),name:res.hasta.n||'Destino'}, dep=q?time(q.f||res.f,q.dep):null, end=S.modo==='llegar'?time(requested,res.t):null;
   const when=S.modo==='llegar'?(dep??Math.max(Math.floor(Date.now()/60000)*60000,end-30*60000)):time(requested,res.t);
-  const target={x:res.hasta.x,y:res.hasta.y}, suave=S.suave?SUAVE:0;let G;
-  return {a,b,bus:q&&!q.andando?q:null,mode:S.modo,when,depart:dep,deadline:end,walkAlert:res.pie&&typeof htmlAvisos==='function'&&typeof alertasDe==='function'?htmlAvisos(alertasDe({andando:true}),{compact:true}):'',pie:res.pie?{meters:res.pie.m,minutes:res.pieMin}:null,
+  const target={x:res.hasta.x,y:res.hasta.y}, suave=S.suave?SUAVE:0;let G,H;
+  return {a,b,currentOrigin:S.desde?.t==='yo'||res.desde.t==='yo'||res.desde.n==='Mi ubicación',walkFrom(o){const p=aXY(o);if(!p)return null;H ||= P.desde(res.desde.x,res.desde.y,2500,false,suave);const m=P.hasta(H,p);return Number.isFinite(m)?{meters:Math.round(m),minutes:Math.ceil(m/PASO)}:null;},bus:q&&!q.andando?q:null,mode:S.modo,when,depart:dep,deadline:end,walkAlert:res.pie&&typeof htmlAvisos==='function'&&typeof alertasDe==='function'?htmlAvisos(alertasDe({andando:true}),{compact:true}):'',pie:res.pie?{meters:res.pie.m,minutes:res.pieMin}:null,
     walk(o){const p=aXY(o);if(!p)return null;G ||= P.desde(target.x,target.y,2500,true,suave);const m=P.hasta(G,p);return Number.isFinite(m)?{meters:Math.round(m),minutes:Math.ceil(m/PASO)}:null;}};
 }
 const estadoVivo = () => vivo.estado === 'si' ? '<span class="vv">En directo</span>' : 'Horario oficial, sin directo';
