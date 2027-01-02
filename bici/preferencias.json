@@ -1,0 +1,26 @@
+{
+  "estado": "version_1",
+  "version": 1,
+  "reglas": [
+    {
+      "nombre": "Modo Fácil",
+      "preferencia": "Priorizar menor esfuerzo y calles tranquilas."
+    },
+    {
+      "nombre": "Carriles bici y zonas verdes",
+      "preferencia": "Consultar la señalización y dar prioridad peatonal."
+    },
+    {
+      "nombre": "Cruces y accesos",
+      "preferencia": "Bicicleta en mano cuando proceda; no circular en sentido prohibido."
+    },
+    {
+      "nombre": "Escaleras y rampas mecánicas",
+      "preferencia": "Comprobar acceso, horario y funcionamiento."
+    },
+    {
+      "nombre": "Privacidad",
+      "preferencia": "Las preferencias, ubicaciones guardadas y sensores son locales al dispositivo."
+    }
+  ]
+}
