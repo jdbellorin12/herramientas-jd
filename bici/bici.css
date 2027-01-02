@@ -63,3 +63,8 @@ h3{font-size:15px;letter-spacing:0;font-weight:690}.kicker{font-size:10px;letter
 .network-legend .network-preview{border-top:3px dashed #187e87}
 
 .version-number{font-size:11px;letter-spacing:0;border:1px solid #d5e5d4;border-radius:8px;color:#527360;font-weight:650;padding:2px 6px;margin-left:2px}
+
+/* Map gestures stay inside the SVG; the panel and controls remain scrollable. */
+.map>svg{display:block;touch-action:none;user-select:none;-webkit-user-select:none;transform-origin:0 0;cursor:grab}.map.map-dragging>svg{cursor:grabbing;will-change:transform}.mapbtn{z-index:3;touch-action:manipulation}.mapbtn.mapfit{top:93px;font-size:23px}.mapbtn:focus-visible{outline:2px solid #16774b;outline-offset:2px}
+
+.model3d-btn{top:134px;font-size:13px;font-weight:750;color:#16774b}#bici-3d-dialog{position:fixed;inset:0;margin:auto;padding:0;width:min(100%,560px);height:100dvh;max-width:100%;max-height:100dvh;border:0;background:#f6faf3;color:#193e26;overflow:hidden}#bici-3d-dialog[open]{display:flex;flex-direction:column}#bici-3d-dialog::backdrop{background:#1b332f9c}.model3d-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) 12px 8px;flex-shrink:0}.model3d-bar button{min-height:44px;background:white;border-radius:12px;padding:0 12px;font-weight:650}#bici-3d-frame{flex:1;min-height:0}#bici-3d-frame iframe{width:100%;height:100%;border:0;display:block}

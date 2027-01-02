@@ -19,11 +19,12 @@ const foundPoint=(r,p)=>point(r)&&distance(r,p)<=80;
 // Optional storage/clock/go injections are only for tests or other local clients.
 // No location-bearing query parameters or external messages. The target's own preview
 // may use its provider as usual; it never begins navigation automatically.
-export function sendMobilityHandoff({to,a,b,when,bike=null}={},go=url=>location.assign(url),storage=ls(),now=Date.now()){
+export function sendMobilityHandoff({to,a,b,when,bike=null,mode=null}={},go=url=>location.assign(url),storage=ls(),now=Date.now()){
  a=point(a);b=point(b);if(!a||!b||!['voyager','bus'].includes(to)||!validDate(now))return false;
+ if(mode!=null&&(to!=='voyager'||!['excursion','excursion-return'].includes(mode)))return false;
  const bikeMetaValue=bike==null?null:cleanBikeHandoff(bike);
  if(bike!=null&&(!bikeMetaValue||to!=='bus'||distance(bikeMetaValue.rack,bikeMetaValue.direction==='out'?a:b)>35))return false;
- const h={v:1,to,a,b,t:now,...(validDate(when)&&when>=now-MAX_AGE&&when<=now+864000000?{when}:{}),...(bikeMetaValue?{bike:bikeMetaValue}:{})};
+ const h={v:1,to,a,b,t:now,...(validDate(when)&&when>=now-MAX_AGE&&when<=now+864000000?{when}:{}),...(bikeMetaValue?{bike:bikeMetaValue}:{}),...(mode?{mode}:{})};
  if(!write(HANDOFF_KEY,h,storage))return false;
  try{go((to==='voyager'?VOYAGER_BASE:BUS_BASE)+'#handoff');return true;}catch{return false;}
 }
@@ -230,7 +231,7 @@ export function getExcursion(storage=ls()){
 }
 export function openVoyagerForExcursion(plan=getExcursion(),go,storage=ls(),now=Date.now()){
  if(!plan||plan.phase!=='planned')return false;
- return sendMobilityHandoff({to:'voyager',a:plan.origin,b:plan.trailStart,when:Math.max(now,plan.when)},go,storage,now);
+ return sendMobilityHandoff({to:'voyager',a:plan.origin,b:plan.trailStart,when:Math.max(now,plan.when),mode:'excursion'},go,storage,now);
 }
 export function getVoyagerParked(storage=ls(),now=Date.now()){
  // Select only the last parked location, never trip history or credentials. Do
@@ -250,7 +251,7 @@ export function setParkedCar(actual,storage=ls(),now=Date.now()){
 export function returnToCar(storage=ls()){const x=getExcursion(storage);return x?.phase==='parked'?point(x.parked):null;}
 export function openVoyagerHome(current,go,storage=ls(),now=Date.now()){
  const x=getExcursion(storage),p=point(current);if(!x||x.phase!=='parked'||!x.parked||!p||distance(p,x.parked)>80)return false;
- return sendMobilityHandoff({to:'voyager',a:x.parked,b:x.origin,when:now},go,storage,now);
+ return sendMobilityHandoff({to:'voyager',a:x.parked,b:x.origin,when:now,mode:'excursion-return'},go,storage,now);
 }
 export function finishExcursion(current,storage=ls(),now=Date.now()){
  const x=getExcursion(storage),p=point(current);if(!x||x.phase!=='parked'||!p||distance(p,x.origin)>150)return false;
